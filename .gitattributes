@@ -1,0 +1,1 @@
+backend/model/convnext_bird_model.pth filter=lfs diff=lfs merge=lfs -text
