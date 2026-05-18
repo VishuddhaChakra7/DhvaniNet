@@ -2,16 +2,13 @@ import React from 'react';
 import './TopPredictions.css';
 
 const TopPredictions = ({ predictions }) => {
-  if (!predictions || predictions.length <= 1) return null;
-
-  // Skip the top one since it's in the primary card
-  const alternatives = predictions.slice(1);
+  if (!predictions || predictions.length === 0) return null;
 
   return (
     <div className="top-predictions card">
       <h3 className="panel-title">Alternative Matches</h3>
       <div className="predictions-list">
-        {alternatives.map((pred, i) => (
+        {predictions.map((pred, i) => (
           <div key={i} className="prediction-item">
             <div className="pred-info">
               <span className="pred-name">{pred.name}</span>

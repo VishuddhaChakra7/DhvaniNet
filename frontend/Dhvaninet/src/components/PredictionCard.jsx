@@ -1,11 +1,27 @@
-import React from 'react';
-import { ShieldCheck, Info, Play, Volume2 } from 'lucide-react';
+import React, { useRef } from 'react';
+import { ShieldCheck, Info, Play, Pause, Volume2 } from 'lucide-react';
+import api from '../services/api';
 import './PredictionCard.css';
 
-const PredictionCard = ({ prediction }) => {
+const PredictionCard = ({ prediction, prototypeAudio }) => {
+  const audioRef = useRef(null);
+  const [isPlaying, setIsPlaying] = React.useState(false);
+
   if (!prediction) return null;
 
   const confidencePerc = Math.round(prediction.confidence * 100);
+  const fullAudioUrl = prototypeAudio ? `${api.defaults.baseURL}${prototypeAudio}` : null;
+
+  const togglePlay = () => {
+    if (audioRef.current) {
+      if (isPlaying) {
+        audioRef.current.pause();
+      } else {
+        audioRef.current.play();
+      }
+      setIsPlaying(!isPlaying);
+    }
+  };
 
   return (
     <div className="prediction-card card">
@@ -15,7 +31,7 @@ const PredictionCard = ({ prediction }) => {
         <div className="species-info">
           <h2 className="species-name">{prediction.name}</h2>
           <div className="call-type">
-            <span className="type-tag">{prediction.call_type}</span>
+            <span className="type-tag">{prediction.call_type || "Vocalization"}</span>
           </div>
         </div>
         
@@ -45,22 +61,32 @@ const PredictionCard = ({ prediction }) => {
           <span>AI Reasoning (AudioProtoPNet)</span>
         </div>
         <p className="reasoning-text">
-          {prediction.reasoning || "The model identified this species based on similarity to learned acoustic prototypes in our training database."}
+          {prediction.reasoning || `Identified acoustic features mapping to ${prediction.name} with ${confidencePerc}% confidence.`}
         </p>
       </div>
 
       <div className="prototype-match">
-        <div className="proto-label">Matched Prototype #{prediction.prototype}</div>
+        <div className="proto-label">Matched Prototype Features</div>
         <div className="proto-player">
           <div className="proto-viz">
             {[1,2,3,4,5,6,7,8,9,10,11,12].map(i => (
               <div key={i} className="v-bar" style={{ height: `${20 + Math.random() * 60}%` }}></div>
             ))}
           </div>
-          <button className="proto-play-btn">
-            <Play size={14} fill="currentColor" />
-            <span>Listen to Prototype</span>
-          </button>
+          {fullAudioUrl && (
+            <>
+              <audio 
+                ref={audioRef} 
+                src={fullAudioUrl} 
+                onEnded={() => setIsPlaying(false)} 
+                onError={() => console.error("Audio failed to load")}
+              />
+              <button className="proto-play-btn" onClick={togglePlay}>
+                {isPlaying ? <Pause size={14} fill="currentColor" /> : <Play size={14} fill="currentColor" />}
+                <span>{isPlaying ? 'Pause Prototype' : 'Listen to Prototype'}</span>
+              </button>
+            </>
+          )}
         </div>
       </div>
     </div>

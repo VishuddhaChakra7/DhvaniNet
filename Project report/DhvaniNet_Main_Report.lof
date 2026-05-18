@@ -1,0 +1,10 @@
+\contentsline {figure}{\numberline {3.1}{\ignorespaces System Architecture of DhvaniNet}}{6}{}%
+\contentsline {figure}{\numberline {3.2}{\ignorespaces Workflow Diagram of DhvaniNet}}{6}{}%
+\contentsline {figure}{\numberline {3.3}{\ignorespaces Data Flow Diagram (Level 0 \& 1)}}{7}{}%
+\contentsline {figure}{\numberline {3.4}{\ignorespaces Use Case Diagram for DhvaniNet Web Application}}{7}{}%
+\contentsline {figure}{\numberline {4.1}{\ignorespaces Log-Mel Spectrogram Representation of a Bird Call}}{9}{}%
+\contentsline {figure}{\numberline {4.2}{\ignorespaces DhvaniNet User Interface showing Prediction, Spectrogram, and Highlighted Call}}{11}{}%
+\contentsline {figure}{\numberline {5.1}{\ignorespaces Training and Validation Accuracy over Epochs}}{14}{}%
+\contentsline {figure}{\numberline {5.2}{\ignorespaces Training and Validation Loss over Epochs}}{14}{}%
+\contentsline {figure}{\numberline {5.3}{\ignorespaces Confusion Matrix for 30 Bird Species}}{15}{}%
+\contentsline {figure}{\numberline {5.4}{\ignorespaces Prototype Similarity Matching and Temporal Localization on Spectrogram}}{15}{}%

@@ -29,7 +29,12 @@ const FileUpload = ({ onFileUpload, isLoading, fileInfo }) => {
   };
 
   return (
-    <div className={`file-upload card ${isDragging ? 'dragging' : ''}`}>
+    <div 
+      className={`file-upload card ${isDragging ? 'dragging' : ''}`}
+      onDragOver={handleDragOver}
+      onDragLeave={handleDragLeave}
+      onDrop={handleDrop}
+    >
       {!fileInfo ? (
         <label className="upload-label">
           <input type="file" accept="audio/*" onChange={handleFileChange} disabled={isLoading} />
@@ -61,13 +66,6 @@ const FileUpload = ({ onFileUpload, isLoading, fileInfo }) => {
           </div>
         </div>
       )}
-      
-      <div 
-        className="drop-overlay"
-        onDragOver={handleDragOver}
-        onDragLeave={handleDragLeave}
-        onDrop={handleDrop}
-      />
     </div>
   );
 };

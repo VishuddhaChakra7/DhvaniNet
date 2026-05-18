@@ -1,0 +1,9 @@
+Flask
+Flask-Cors
+torch
+torchvision
+librosa
+opencv-python-headless
+pandas
+numpy
+werkzeug

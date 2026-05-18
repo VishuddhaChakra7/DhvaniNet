@@ -17,7 +17,7 @@ const IdentificationView = ({
   return (
     <div className="identify-page">
       <header className="page-header centered">
-        <h1 className="page-title">Identify Species</h1>
+        <h1 className="page-title">Identify Birdsongs</h1>
         <p className="page-desc">Upload bird audio to analyze vocalizations using DhvaniNet AI.</p>
       </header>
 
@@ -51,8 +51,11 @@ const IdentificationView = ({
           ) : predictions ? (
             <div className="analysis-results-grid">
               <div className="results-left-col">
-                <PredictionCard prediction={predictions.top[0]} />
-                <TopPredictions predictions={predictions.top} />
+                <PredictionCard 
+                  prediction={predictions.top_prediction} 
+                  prototypeAudio={predictions.prototype_audio} 
+                />
+                <TopPredictions predictions={predictions.alternatives} />
               </div>
               <div className="results-right-col">
                 <div className="viz-section">
@@ -61,7 +64,7 @@ const IdentificationView = ({
                 </div>
                 <div className="map-integration">
                   <h2 className="section-title">Regional Distribution</h2>
-                  <MapView species={predictions.top[0]} />
+                  <MapView species={predictions.top_prediction} />
                 </div>
               </div>
             </div>
