@@ -84,6 +84,9 @@ const AudioPlayer = ({ audioUrl, fileName }) => {
         </div>
       </div>
 
+      {/* Live Waveform Visualizer */}
+      <WaveformVisualizer audioRef={audioRef} isPlaying={isPlaying} />
+
       <div className="player-bottom">
         <span className="time">{formatTime(currentTime)}</span>
         <input 
@@ -99,5 +102,120 @@ const AudioPlayer = ({ audioUrl, fileName }) => {
     </div>
   );
 };
+
+// ── Live Waveform Canvas ──────────────────────────────────────────────────────
+function WaveformVisualizer({ audioRef, isPlaying }) {
+  const canvasRef = useRef(null);
+  const animFrameRef = useRef(null);
+  const analyserRef = useRef(null);
+  const sourceRef = useRef(null);
+  const audioCtxRef = useRef(null);
+  const idlePhaseRef = useRef(0);
+
+  // Wire up Web Audio API once
+  useEffect(() => {
+    const audio = audioRef.current;
+    if (!audio) return;
+
+    const ctx = new (window.AudioContext || window.webkitAudioContext)();
+    const analyser = ctx.createAnalyser();
+    analyser.fftSize = 128;
+    analyser.smoothingTimeConstant = 0.82;
+
+    const source = ctx.createMediaElementSource(audio);
+    source.connect(analyser);
+    analyser.connect(ctx.destination);
+
+    audioCtxRef.current = ctx;
+    analyserRef.current = analyser;
+    sourceRef.current = source;
+
+    return () => {
+      cancelAnimationFrame(animFrameRef.current);
+      source.disconnect();
+      analyser.disconnect();
+      ctx.close();
+    };
+  }, [audioRef]);
+
+  // Draw loop
+  useEffect(() => {
+    const canvas = canvasRef.current;
+    if (!canvas) return;
+    const ctx = canvas.getContext('2d');
+    const analyser = analyserRef.current;
+
+    const PRIMARY = '#10a37f';
+    const PRIMARY_DIM = 'rgba(16,163,127,0.15)';
+
+    const draw = () => {
+      animFrameRef.current = requestAnimationFrame(draw);
+      const W = canvas.width;
+      const H = canvas.height;
+      ctx.clearRect(0, 0, W, H);
+
+      const barCount = 48;
+      const gap = 3;
+      const barW = (W - gap * (barCount - 1)) / barCount;
+
+      if (analyser && isPlaying) {
+        // Live frequency data
+        const dataArr = new Uint8Array(analyser.frequencyBinCount);
+        analyser.getByteFrequencyData(dataArr);
+        const step = Math.floor(dataArr.length / barCount);
+
+        for (let i = 0; i < barCount; i++) {
+          const value = dataArr[i * step] / 255;
+          const barH = Math.max(3, value * H * 0.9);
+          const x = i * (barW + gap);
+          const y = (H - barH) / 2;
+
+          // Gradient per bar
+          const grad = ctx.createLinearGradient(0, y, 0, y + barH);
+          grad.addColorStop(0, PRIMARY);
+          grad.addColorStop(1, 'rgba(16,163,127,0.4)');
+
+          ctx.fillStyle = grad;
+          ctx.beginPath();
+          ctx.roundRect(x, y, barW, barH, 3);
+          ctx.fill();
+        }
+      } else {
+        // Idle: calm sine wave ripple
+        idlePhaseRef.current += 0.04;
+        const phase = idlePhaseRef.current;
+
+        for (let i = 0; i < barCount; i++) {
+          const wave = Math.sin(i * 0.4 + phase) * 0.5 + 0.5;
+          const barH = Math.max(3, wave * H * 0.3 + 4);
+          const x = i * (barW + gap);
+          const y = (H - barH) / 2;
+
+          ctx.fillStyle = PRIMARY_DIM;
+          ctx.beginPath();
+          ctx.roundRect(x, y, barW, barH, 3);
+          ctx.fill();
+        }
+      }
+    };
+
+    // Resume AudioContext if suspended (browser autoplay policy)
+    if (audioCtxRef.current?.state === 'suspended') {
+      audioCtxRef.current.resume();
+    }
+
+    draw();
+    return () => cancelAnimationFrame(animFrameRef.current);
+  }, [isPlaying]);
+
+  return (
+    <canvas
+      ref={canvasRef}
+      className="waveform-canvas"
+      width={800}
+      height={64}
+    />
+  );
+}
 
 export default AudioPlayer;
