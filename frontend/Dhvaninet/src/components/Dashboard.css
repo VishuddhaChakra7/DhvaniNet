@@ -30,7 +30,7 @@
 
 .stat-card {
   background: white;
-  padding: 24px;
+  padding: 16px 20px;
   border-radius: var(--radius-lg);
   box-shadow: var(--shadow-sm);
   border: 1px solid var(--border-light);
@@ -76,9 +76,9 @@
 .stat-trend.down { background: #fee2e2; color: #991b1b; }
 
 .stat-value {
-  font-size: 2rem;
+  font-size: 1.6rem;
   font-weight: 700;
-  margin-bottom: 4px;
+  margin-bottom: 2px;
 }
 
 .stat-title {
@@ -140,7 +140,7 @@
 }
 
 .chart-container {
-  height: 300px;
+  height: 200px;
   position: relative;
 }
 
@@ -159,9 +159,9 @@
 
 .circular-chart {
   display: block;
-  margin: 10px auto;
-  max-width: 180px;
-  max-height: 180px;
+  margin: 6px auto;
+  max-width: 140px;
+  max-height: 140px;
 }
 
 .circle-bg {
@@ -199,6 +199,16 @@
 
 .status-good {
   color: var(--primary);
+  font-weight: 600;
+}
+
+.status-warning {
+  color: var(--accent-amber);
+  font-weight: 600;
+}
+
+.status-critical {
+  color: var(--accent-rose);
   font-weight: 600;
 }
 
@@ -291,6 +301,30 @@
   height: 100%;
   background: var(--primary);
   border-radius: 2px;
+}
+
+.stat-card.active {
+  border-color: var(--primary);
+  background: rgba(16, 163, 127, 0.02);
+  box-shadow: 0 4px 16px rgba(16, 163, 127, 0.08);
+}
+
+.doughnut-chart-container {
+  height: 160px;
+  width: 100%;
+  position: relative;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  margin-top: 12px;
+}
+
+.activity-summary-text {
+  margin-top: 12px;
+  font-family: var(--font-main);
+  font-size: 0.75rem;
+  color: var(--text-secondary);
+  font-style: italic;
 }
 
 @media (max-width: 1024px) {

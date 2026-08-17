@@ -41,7 +41,8 @@ function AppContent() {
           const data = await getHistory();
           setHistory(data);
         } catch (err) {
-          console.error("Failed to load user history:", err);
+          console.warn("User history unavailable:", err.message);
+          setHistory([]);
         }
       };
       fetchHistory();
@@ -166,7 +167,7 @@ function AppContent() {
               } />
               <Route path="/dashboard" element={
                 <ProtectedRoute>
-                  <Dashboard fullPage />
+                  <Dashboard fullPage history={history} />
                 </ProtectedRoute>
               } />
               <Route path="/history" element={

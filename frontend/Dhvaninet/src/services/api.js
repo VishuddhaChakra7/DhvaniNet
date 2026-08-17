@@ -31,12 +31,15 @@ export async function predictBirdSound(file) {
   }
 }
 
-export async function getSpeciesInfo(ebird_code) {
+export async function getSpeciesInfo(ebird_code, lat, lng) {
   try {
-    const response = await api.get(`/species/${ebird_code}`);
+    const params = {};
+    if (lat) params.lat = lat;
+    if (lng) params.lng = lng;
+    const response = await api.get(`/species/${ebird_code}`, { params });
     return response.data;
   } catch (error) {
-    throw new Error("Species lookup failed");
+    throw new Error(error.response?.data?.detail || "Species lookup failed");
   }
 }
 
@@ -72,6 +75,24 @@ export async function getSpeciesList() {
     return response.data;
   } catch (error) {
     throw new Error(error.response?.data?.detail || "Failed to load species list");
+  }
+}
+
+export async function searchExplorer(query, lat, lng) {
+  try {
+    const response = await api.post('/api/explore/search', { query, lat, lng });
+    return response.data;
+  } catch (error) {
+    throw new Error(error.response?.data?.detail || "Search failed");
+  }
+}
+
+export async function chatExplorer(message, history, lat, lng) {
+  try {
+    const response = await api.post('/api/explore/chat', { message, history, lat, lng });
+    return response.data;
+  } catch (error) {
+    throw new Error(error.response?.data?.detail || "Failed to communicate with Avian AI");
   }
 }
 

@@ -11,7 +11,7 @@
 }
 
 .sidebar.expanded {
-  width: 240px;
+  width: 180px;
 }
 
 .sidebar.collapsed {
@@ -38,36 +38,44 @@
 }
 
 .brand-logo {
-  min-width: 26px;
-  height: 26px;
-  background: transparent;
   display: flex;
   align-items: center;
   justify-content: center;
-  border-radius: 6px;
+  background: transparent;
+  cursor: pointer;
+  user-select: none;
 }
 
-.brand-logo.logo-clickable:hover img {
-  transform: scale(1.1);
+.brand-logo img {
+  width: 28px;
+  height: 28px;
+  object-fit: contain;
+  transition: transform 0.2s cubic-bezier(0.34, 1.56, 0.64, 1);
 }
 
-.brand-logo.logo-clickable:active img {
+.brand-logo:hover img {
+  transform: scale(1.15);
+}
+
+.brand-logo:active img {
   transform: scale(0.85);
 }
 
 .brand-text {
-  font-family: var(--font-display); /* 'Syne', sans-serif */
-  font-size: 14px;
+  font-family: 'Syne', sans-serif;
+  font-size: 90px;
   font-weight: 800;
-  color: #ffffff;
-  white-space: nowrap;
-  letter-spacing: -0.5px;
-  line-height: 1;
+  color: #ffffff !important;
+  white-space: normal;
+  word-break: break-word;
+  letter-spacing: -1px;
+  line-height: 0.95;
   transition: opacity 0.25s cubic-bezier(0.4, 0, 0.2, 1), max-width 0.25s cubic-bezier(0.4, 0, 0.2, 1), margin-left 0.25s cubic-bezier(0.4, 0, 0.2, 1);
   opacity: 1;
-  max-width: 140px;
+  max-width: 220px;
   overflow: hidden;
-  margin-left: 8px;
+  margin-left: 10px;
+  filter: none;
 }
 
 .sidebar.collapsed .brand-text {
@@ -276,15 +284,15 @@
 }
 
 .sidebar-footer {
-  padding: 12px;
+  margin-top: auto; /* Permanently pins the footer to the bottom of the column */
+  padding: 10px;
   border-top: 1px solid var(--border-dark);
 }
 
 .user-profile {
   display: flex;
   align-items: center;
-  gap: 12px;
-  padding: 8px;
+  padding: 6px;
   border-radius: var(--radius-sm);
 }
 
@@ -293,15 +301,15 @@
 }
 
 .avatar {
-  width: 32px;
-  height: 32px;
+  width: 26px;
+  height: 26px;
   background: var(--accent-blue);
   border-radius: 4px;
   display: flex;
   align-items: center;
   justify-content: center;
   font-weight: 600;
-  font-size: 0.8rem;
+  font-size: 0.7rem;
   color: white;
 }
 
@@ -321,13 +329,13 @@
 }
 
 .username {
-  font-size: 0.875rem;
+  font-size: 0.75rem;
   font-weight: 500;
   white-space: nowrap;
 }
 
 .status {
-  font-size: 0.7rem;
+  font-size: 0.65rem;
   color: var(--sidebar-muted);
 }
 

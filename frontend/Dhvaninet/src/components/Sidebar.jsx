@@ -43,16 +43,15 @@ const Sidebar = ({
           <div 
             className="brand-logo logo-clickable" 
             onClick={() => setLogoState(prev => prev === 'green' ? 'blue' : 'green')}
-            title="Click to toggle logo bird!"
-            style={{ cursor: 'pointer' }}
+            title="Click to toggle between Hummingbird and Blue bird!"
           >
             <img 
+              key={logoState}
               src={logoState === 'green' ? "/logo_green.png" : "/logo_blue.png"} 
               alt="DhvaniNet" 
-              style={{ width: '18px', height: '18px', objectFit: 'contain', transition: 'transform 0.2s ease' }} 
             />
           </div>
-          <span className="brand-text">DhvaniNet</span>
+          <span className="brand-text" style={{ color: '#ffffff' }}>DhvaniNet</span>
         </div>
         <button onClick={onToggle} className="toggle-btn" aria-label="Toggle Sidebar">
           <PanelLeft size={20} strokeWidth={2.5} />
@@ -107,7 +106,7 @@ const Sidebar = ({
             </div>
           </div>
           <button onClick={logout} className="logout-btn" title="Sign Out">
-            <LogOut size={16} />
+            <LogOut size={14} />
           </button>
         </div>
       </div>
