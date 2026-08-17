@@ -1,0 +1,272 @@
+{
+  "barswa": {
+    "common_name": "Barn Swallow",
+    "scientific_name": "Hirundo rustica",
+    "habitat": "Open country, grasslands, farmland, wetlands",
+    "region": "Global distribution; migrates extensively from Northern breeding grounds to Southern wintering sites across Africa and South America.",
+    "description": "A small, agile bird with dark metallic blue upperparts, a rusty throat and forehead, and a deeply forked tail. Known for its acrobatic flight and building mud nests in barns and bridges.",
+    "diet": "Insects (flies, beetles, wasps) caught in mid-air",
+    "conservation_status": "Least Concern (LC)"
+  },
+  "blakit1": {
+    "common_name": "Black Kite",
+    "scientific_name": "Milvus migrans",
+    "habitat": "Woodlands, river edges, wetlands, urban areas",
+    "region": "Widely distributed throughout Africa, Europe, Asia, and Australia; highly adaptable scavenger.",
+    "description": "A medium-sized bird of prey distinguished by its dark brown plumage and slightly forked tail. Frequently seen soaring in thermals and congregating near rubbish dumps or fires.",
+    "diet": "Carrion, small mammals, fish, insects",
+    "conservation_status": "Least Concern (LC)"
+  },
+  "blbpuf2": {
+    "common_name": "Black-backed Puffback",
+    "scientific_name": "Dryoscopus cubla",
+    "habitat": "Forests, woodlands, dense scrubland, gardens",
+    "region": "Resident across Southern, Central, and Eastern Africa.",
+    "description": "A forest bird named for the puff of white rump feathers males raise during courtship, looking like a snowball. Features striking red eyes and clean black-and-white plumage.",
+    "diet": "Insects, caterpillars, small lizards",
+    "conservation_status": "Least Concern (LC)"
+  },
+  "carcha1": {
+    "common_name": "Cardinal Woodpecker",
+    "scientific_name": "Dendropicos fuscescens",
+    "habitat": "Savanna, open woodland, scrub, forest edges",
+    "region": "Widespread resident across Sub-Saharan Africa.",
+    "description": "A small woodpecker with a streaked chest, olive-barred back, and a crimson crown in males. Employs classic drumming behavior to forage on bark.",
+    "diet": "Insects, larvae, and pupae hammered from tree bark",
+    "conservation_status": "Least Concern (LC)"
+  },
+  "categr": {
+    "common_name": "Cattle Egret",
+    "scientific_name": "Bubulcus ibis",
+    "habitat": "Pastures, agricultural fields, grasslands, wetlands",
+    "region": "Found worldwide in warm temperate and tropical regions; strongly associated with grazing animals.",
+    "description": "A compact white heron that develops buff orange plumes on its crown and breast during breeding. Frequently follows livestock to catch insects stirred up by their movement.",
+    "diet": "Grasshoppers, frogs, lizards, spiders",
+    "conservation_status": "Least Concern (LC)"
+  },
+  "cohmar1": {
+    "common_name": "Common Moorhen",
+    "scientific_name": "Gallinula chloropus",
+    "habitat": "Ponds, lakes, marshes, slow-moving rivers",
+    "region": "Widespread throughout Africa, Europe, and Asia.",
+    "description": "A dark rail-like bird with a bright red facial shield and bill tip, yellow legs, and white streaks along its flanks. Swims with a distinctive head-bobbing motion.",
+    "diet": "Water plants, seeds, small aquatic invertebrates",
+    "conservation_status": "Least Concern (LC)"
+  },
+  "colsun2": {
+    "common_name": "Collared Sunbird",
+    "scientific_name": "Hedydipna collaris",
+    "habitat": "Forests, woodland canopies, lush gardens",
+    "region": "Widespread resident throughout Sub-Saharan Africa.",
+    "description": "A tiny, active sunbird with bright metallic green upperparts and a bright yellow belly. Males feature a thin purple collar across the throat.",
+    "diet": "Nectar from tubular flowers, small insects",
+    "conservation_status": "Least Concern (LC)"
+  },
+  "combul2": {
+    "common_name": "Common Bulbul",
+    "scientific_name": "Pycnonotus barbatus",
+    "habitat": "Gardens, woodlands, orchards, forest edges",
+    "region": "Ubiquitous resident across almost all of Africa.",
+    "description": "A grey-brown bird with a dark, crested head, yellow under-tail coverts, and a friendly, cheerful call. It is highly active, vocal, and comfortable around humans.",
+    "diet": "Fruit, berries, nectar, and insects",
+    "conservation_status": "Least Concern (LC)"
+  },
+  "combuz1": {
+    "common_name": "Common Buzzard",
+    "scientific_name": "Buteo buteo",
+    "habitat": "Moorlands, woodlands, farmland edges, open fields",
+    "region": "Breeds in Europe and Asia; many populations migrate to Southern and Eastern Africa for the winter.",
+    "description": "A large, variable bird of prey with broad wings and a rounded tail. Often seen perched on roadside fence posts scanning for prey.",
+    "diet": "Small rodents, birds, reptiles, carrion",
+    "conservation_status": "Least Concern (LC)"
+  },
+  "comsan": {
+    "common_name": "Common Sandpiper",
+    "scientific_name": "Actitis hypoleucos",
+    "habitat": "Rocky shorelines, muddy estuaries, rivers, lakes",
+    "region": "Breeds across Europe and temperate Asia; migrates south to winter in Sub-Saharan Africa and Southern Asia.",
+    "description": "A small wader with greyish-brown upperparts and clean white underparts. Recognizable by its characteristic bobbing tail motion while walking.",
+    "diet": "Insects, small crustaceans, worms",
+    "conservation_status": "Least Concern (LC)"
+  },
+  "eaywag1": {
+    "common_name": "Eastern Yellow Wagtail",
+    "scientific_name": "Motacilla tschutschensis",
+    "habitat": "Wet meadows, marshes, lake shores, agricultural pastures",
+    "region": "Breeds in Northeast Asia; winters in Southeast Asia, Australia, and Eastern Africa.",
+    "description": "A slender bird with bright yellow underparts and an olive-green back. Constantly wags its tail up and down while foraging on the ground.",
+    "diet": "Insects and small invertebrates found in mud or low grass",
+    "conservation_status": "Least Concern (LC)"
+  },
+  "egygoo": {
+    "common_name": "Egyptian Goose",
+    "scientific_name": "Alopochen aegyptiaca",
+    "habitat": "Lakes, reservoirs, marshes, agricultural fields",
+    "region": "Native to Sub-Saharan Africa and the Nile Valley; introduced and feral populations in Europe.",
+    "description": "A large, pale brown bird with distinctive dark brown patches around its eyes and a dark breast patch. Highly vocal and aggressively territorial.",
+    "diet": "Grass, seeds, leaves, occasionally small worms",
+    "conservation_status": "Least Concern (LC)"
+  },
+  "eubeat1": {
+    "common_name": "European Bee-eater",
+    "scientific_name": "Merops apiaster",
+    "habitat": "Open country near riverbanks, scrubland, orchards",
+    "region": "Breeds in Southern Europe and Western Asia; winters in Sub-Saharan Africa.",
+    "description": "One of the most colorful birds in the region, featuring a chestnut crown, yellow throat, blue-green belly, and long central tail feathers. Nests in burrows dug into sandy banks.",
+    "diet": "Bees, wasps, hornets caught in flight (rubbed against branches to remove stings)",
+    "conservation_status": "Least Concern (LC)"
+  },
+  "fotdro5": {
+    "common_name": "Fork-tailed Drongo",
+    "scientific_name": "Dicrurus adsimilis",
+    "habitat": "Woodland, savanna, forest edges, gardens",
+    "region": "Widespread resident throughout Sub-Saharan Africa.",
+    "description": "A glossy black bird with red eyes and a deeply forked tail. Renowned for its bold behavior, chasing away birds of prey, and mimicking alarm calls of other species to steal their food.",
+    "diet": "Insects, small birds, ticks from livestock",
+    "conservation_status": "Least Concern (LC)"
+  },
+  "gargan": {
+    "common_name": "Garganey",
+    "scientific_name": "Spatula querquedula",
+    "habitat": "Shallow marshes, flooded fields, vegetated ponds",
+    "region": "Breeds in Europe and Asia; migrates in large flocks to winter in Sub-Saharan Africa and Southern Asia.",
+    "description": "A small duck. The breeding male is unmistakable with a striking white stripe curving over its chocolate-brown head and long grey scapular feathers.",
+    "diet": "Aquatic plants, seeds, insects, mollusks",
+    "conservation_status": "Least Concern (LC)"
+  },
+  "gnbcam2": {
+    "common_name": "Green-backed Camaroptera",
+    "scientific_name": "Camaroptera brachyura",
+    "habitat": "Forest undergrowth, dense thickets, riverine scrub",
+    "region": "Resident across Southern, Eastern, and Central Africa.",
+    "description": "A tiny grey warbler with olive-green wings and a short tail held upright. Known for its distinct nasal, bleating alarm call that sounds like a goat.",
+    "diet": "Insects, caterpillars, spiders",
+    "conservation_status": "Least Concern (LC)"
+  },
+  "grecor": {
+    "common_name": "Great Cormorant",
+    "scientific_name": "Phalacrocorax carbo",
+    "habitat": "Coastal waters, estuaries, large inland lakes, rivers",
+    "region": "Global distribution; found along water bodies across Africa, Europe, Asia, and North America.",
+    "description": "A large black waterbird with a yellow throat patch and a hooked bill. Often seen perched on posts with wings spread wide to dry them.",
+    "diet": "Fish caught during deep underwater dives",
+    "conservation_status": "Least Concern (LC)"
+  },
+  "greegr": {
+    "common_name": "Great Egret",
+    "scientific_name": "Ardea alba",
+    "habitat": "Marshes, swamps, shallow lakes, coastal mudflats",
+    "region": "Found globally in warm temperate and tropical regions near water.",
+    "description": "A large, majestic all-white heron with a yellow bill and long black legs. Moves slowly through shallow water before striking prey with lightning speed.",
+    "diet": "Fish, frogs, small reptiles, aquatic insects",
+    "conservation_status": "Least Concern (LC)"
+  },
+  "hoopoe": {
+    "common_name": "Eurasian Hoopoe",
+    "scientific_name": "Upupa epops",
+    "habitat": "Dry open woodlands, savannas, pastures, parks",
+    "region": "Found across Europe, Asia, and Sub-Saharan Africa; migrates to warmer climates.",
+    "description": "A highly distinctive bird with a pinkish-brown body, black-and-white striped wings, a long curved bill, and a tall, fan-like crest that it raises when excited.",
+    "diet": "Insects, grubs, pupae probed out of sandy soil",
+    "conservation_status": "Least Concern (LC)"
+  },
+  "litegr": {
+    "common_name": "Little Egret",
+    "scientific_name": "Egretta garzetta",
+    "habitat": "Estuaries, salt pans, marshes, canal edges",
+    "region": "Widespread throughout Africa, Southern Europe, and Asia.",
+    "description": "A small white heron with a black bill, long black legs, and bright yellow feet ('golden slippers'). Shakes its feet in the water to disturb hiding prey.",
+    "diet": "Fish, frogs, aquatic insects, crustaceans",
+    "conservation_status": "Least Concern (LC)"
+  },
+  "ratcis1": {
+    "common_name": "Rattling Cisticola",
+    "scientific_name": "Cisticola chiniana",
+    "habitat": "Thorn scrub, dry acacia savanna, bushveld",
+    "region": "Abundant resident across Eastern and Southern Africa.",
+    "description": "A small, heavily streaked grey-brown warbler. Named after its highly repetitive, mechanical rattling song delivered from the top of a bush.",
+    "diet": "Small insects and spiders",
+    "conservation_status": "Least Concern (LC)"
+  },
+  "rbsrob1": {
+    "common_name": "Red-backed Scrub-Robin",
+    "scientific_name": "Cercotrichas leucophrys",
+    "habitat": "Thornscrub, dense scrubland, dry riverbeds",
+    "region": "Widespread resident across Southern and Eastern Africa.",
+    "description": "A small bird with a bold white eyebrow, a rufous back, and a long tail with a dark tip. Constantly cocks and fans its tail showing off white markings.",
+    "diet": "Ants, termites, beetles collected from the ground",
+    "conservation_status": "Least Concern (LC)"
+  },
+  "rerswa1": {
+    "common_name": "Red-rumped Swallow",
+    "scientific_name": "Cecropis daurica",
+    "habitat": "Hilly country, gorges, farmland near stone bridges",
+    "region": "Breeds in Southern Europe and temperate Asia; winters in Sub-Saharan Africa and Southern Asia.",
+    "description": "Similar to the Barn Swallow but has a distinct orange-red patch on its rump and a pale orange collar. Builds enclosed mud nests with entrance tunnels.",
+    "diet": "Flying insects caught in flight",
+    "conservation_status": "Least Concern (LC)"
+  },
+  "somgre1": {
+    "common_name": "Sombre Greenbul",
+    "scientific_name": "Andropadus importunus",
+    "habitat": "Coastal forests, dense evergreen thickets, gardens",
+    "region": "Resident along the Southern and Eastern coasts of Africa.",
+    "description": "A plain, olive-green bird with white eyes. Extremely vocal, often heard singing a lively, bubbling whistle from the deep canopy before being seen.",
+    "diet": "Berries, fruits, insects",
+    "conservation_status": "Least Concern (LC)"
+  },
+  "tafpri1": {
+    "common_name": "Tawny-flanked Prinia",
+    "scientific_name": "Prinia subflava",
+    "habitat": "Tall grasslands, scrub, agricultural margins, gardens",
+    "region": "One of the most widespread resident warblers across Sub-Saharan Africa.",
+    "description": "A tiny warbler with tawny-colored flanks and a long, narrow tail that it twitches from side to side. Builds a nest woven of grass blades.",
+    "diet": "Insects, caterpillars, spiders",
+    "conservation_status": "Least Concern (LC)"
+  },
+  "thrnig1": {
+    "common_name": "Thrush Nightingale",
+    "scientific_name": "Luscinia luscinia",
+    "habitat": "Damp deciduous woodlands, riverside thickets, dense hedges",
+    "region": "Breeds in Eastern Europe and Northern Asia; winters in East Africa.",
+    "description": "A plain olive-brown bird with a spotted breast. Famous for its loud, rich, and complex nocturnal song which contains clicks and whistles.",
+    "diet": "Beetles, worms, caterpillars",
+    "conservation_status": "Least Concern (LC)"
+  },
+  "wbrcha2": {
+    "common_name": "White-browed Robin-Chat",
+    "scientific_name": "Cossypha heuglini",
+    "habitat": "Riverine forest, gardens with dense cover, dense scrub",
+    "region": "Widespread resident across Central, Eastern, and Southern Africa.",
+    "description": "A beautiful bird with a black head cap, a bold white stripe over the eyes, and a bright orange breast. Known for its incredible melodious song and mimicry.",
+    "diet": "Insects, fruit, and small frogs",
+    "conservation_status": "Least Concern (LC)"
+  },
+  "wlwwar": {
+    "common_name": "Willow Warbler",
+    "scientific_name": "Phylloscopus trochilus",
+    "habitat": "Open woodlands, birch forests, scrubby hillsides",
+    "region": "Breeds in Northern Europe and Asia; migrates to winter across Sub-Saharan Africa.",
+    "description": "A small, delicate warbler with olive-green upperparts, a yellowish chest, and pale legs. Possesses a sweet, descending whistling song.",
+    "diet": "Insects, larvae, and small spiders gleaned from leaves",
+    "conservation_status": "Least Concern (LC)"
+  },
+  "woosan": {
+    "common_name": "Wood Sandpiper",
+    "scientific_name": "Tringa glareola",
+    "habitat": "Bogs, marshes, margins of lakes and rivers",
+    "region": "Breeds in Northern Europe and Asia; migrates south to winter in Sub-Saharan Africa.",
+    "description": "A small sandpiper with a spotted brown back, yellow legs, and a prominent white eyebrow. Often found in shallow freshwater mud.",
+    "diet": "Aquatic insects, worms, and small frogs",
+    "conservation_status": "Least Concern (LC)"
+  },
+  "yertin1": {
+    "common_name": "Yellow-throated Tinkerbird",
+    "scientific_name": "Pogoniulus bilineatus",
+    "habitat": "Forest canopies, dense woodland, evergreen scrub",
+    "region": "Widespread resident across West, Central, and East Africa.",
+    "description": "A tiny barbet with black upperparts, yellow wing bars, a yellow throat, and a white stripe above the eyes. Named for its highly repetitive, mechanical 'tink' call.",
+    "diet": "Mistletoe berries, small fruits, insects",
+    "conservation_status": "Least Concern (LC)"
+  }
+}

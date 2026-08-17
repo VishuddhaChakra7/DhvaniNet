@@ -1,0 +1,149 @@
+/* Identification View Styles */
+.identify-page {
+  padding: 0 0 64px;
+  width: 100%;
+  max-width: 1200px;
+  margin: 0 auto;
+}
+
+.centered-analysis-flow {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 32px;
+  padding: 0 32px;
+}
+
+/* Unified Audio Input Card */
+.input-console-card {
+  width: 100%;
+  max-width: 800px;
+  background: white;
+  border-radius: var(--radius-lg);
+  box-shadow: var(--shadow-sm);
+  border: 1px solid var(--border-light);
+  padding: 0;
+  overflow: hidden;
+}
+
+.console-tabs-header {
+  display: flex;
+  background: var(--bg-secondary);
+  border-bottom: 1px solid var(--border-light);
+}
+
+.console-tab-btn {
+  flex: 1;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 10px;
+  padding: 16px;
+  font-family: var(--font-main);
+  font-size: 0.875rem;
+  font-weight: 600;
+  color: var(--text-secondary);
+  border-bottom: 2px solid transparent;
+  transition: var(--transition);
+}
+
+.console-tab-btn:hover {
+  color: var(--text-main);
+  background: rgba(0, 0, 0, 0.02);
+}
+
+.console-tab-btn.active {
+  color: var(--primary);
+  background: white;
+  border-bottom-color: var(--primary);
+}
+
+.console-tab-content {
+  padding: 32px;
+}
+
+/* Mic Record Section */
+.mic-record-panel {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  min-height: 180px;
+  gap: 16px;
+}
+
+.mic-icon-btn {
+  width: 64px;
+  height: 64px;
+  background: var(--bg-secondary);
+  color: var(--primary);
+  border-radius: 50%;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  transition: var(--transition);
+  box-shadow: var(--shadow-sm);
+}
+
+.mic-icon-btn:hover:not(:disabled) {
+  transform: translateY(-2px);
+  background: var(--primary);
+  color: white;
+  box-shadow: 0 4px 12px rgba(16, 163, 127, 0.2);
+}
+
+.mic-icon-btn.recording {
+  background: var(--accent-rose);
+  color: white;
+  animation: pulseRecording 1.5s infinite;
+  box-shadow: 0 4px 12px rgba(244, 63, 94, 0.3);
+}
+
+@keyframes pulseRecording {
+  0% { transform: scale(1); }
+  50% { transform: scale(1.05); }
+  100% { transform: scale(1); }
+}
+
+.record-status-text {
+  font-family: var(--font-main);
+  font-size: 0.9375rem;
+  font-weight: 600;
+  color: var(--text-main);
+}
+
+.record-timer {
+  font-family: var(--font-display);
+  font-size: 1.5rem;
+  font-weight: 700;
+  color: var(--primary);
+}
+
+.record-timer.active {
+  color: var(--accent-rose);
+}
+
+.record-tip {
+  font-family: var(--font-main);
+  font-size: 0.75rem;
+  color: var(--text-secondary);
+}
+
+
+.clear-analysis-btn {
+  background: var(--primary);
+  color: white;
+  font-family: var(--font-main);
+  font-size: 0.8125rem;
+  font-weight: 600;
+  padding: 10px 18px;
+  border-radius: var(--radius-sm);
+  box-shadow: 0 4px 12px rgba(16, 163, 127, 0.15);
+  transition: var(--transition);
+  cursor: pointer;
+}
+
+.clear-analysis-btn:hover {
+  background: var(--primary-hover);
+  transform: translateY(-1px);
+}
