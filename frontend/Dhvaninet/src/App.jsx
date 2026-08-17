@@ -6,20 +6,50 @@ import Dashboard from "./components/Dashboard";
 import History from "./components/History";
 import IdentificationView from "./components/IdentificationView";
 import MapView from "./components/MapView";
-import { INITIAL_HISTORY } from "./services/mockData";
-import { predictBirdSound } from "./services/api";
+import Login from "./components/Login";
+import Register from "./components/Register";
+import SettingsModal from "./components/SettingsModal";
+import Explorer from "./components/Explorer";
+import { AuthProvider, useAuth } from "./context/AuthContext";
+import { predictBirdSound, getHistory } from "./services/api";
 import "./App.css";
 
+const ProtectedRoute = ({ children }) => {
+  const { user, loading } = useAuth();
+  if (loading) {
+    return (
+      <div className="loading-state card centered" style={{ minHeight: '100vh' }}>
+        <div className="spinner"></div>
+        <h3>Loading session...</h3>
+      </div>
+    );
+  }
+  if (!user) return <Navigate to="/login" replace />;
+  return children;
+};
+
 function AppContent() {
+  const { user } = useAuth();
   const [sidebarOpen, setSidebarOpen] = useState(true);
-  const [history, setHistory] = useState(() => {
-    const saved = localStorage.getItem("dhvaninet_history");
-    return saved ? JSON.parse(saved) : [];
-  });
+  const [settingsOpen, setSettingsOpen] = useState(false);
+  const [history, setHistory] = useState([]);
 
   useEffect(() => {
-    localStorage.setItem("dhvaninet_history", JSON.stringify(history));
-  }, [history]);
+    if (user) {
+      const fetchHistory = async () => {
+        try {
+          const data = await getHistory();
+          setHistory(data);
+        } catch (err) {
+          console.error("Failed to load user history:", err);
+        }
+      };
+      fetchHistory();
+    } else {
+      setHistory([]);
+    }
+  }, [user]);
+
   const location = useLocation();
   
   // Analysis State (Shared state or could be moved to a context/provider)
@@ -84,17 +114,29 @@ function AppContent() {
     exit: { opacity: 0, x: -10 }
   };
 
+  // If loading authentication pages, render them outside the main layout shell
+  const isAuthPage = location.pathname === '/login' || location.pathname === '/register';
+
+  if (isAuthPage) {
+    return (
+      <Routes>
+        <Route path="/login" element={<Login />} />
+        <Route path="/register" element={<Register />} />
+        <Route path="*" element={<Navigate to="/login" replace />} />
+      </Routes>
+    );
+  }
+
   return (
     <div className={`app-container ${sidebarOpen ? "sb-open" : "sb-closed"}`}>
       <Sidebar
         open={sidebarOpen}
         onToggle={() => setSidebarOpen(!sidebarOpen)}
-        onNewAnalysis={handleNewAnalysis}
         history={history}
         onSelectHistory={(item) => {
-          // You might want to actually load the specific history item's prediction
-          // For now, keeping what was here or passing null to reset
+          // Select history handler
         }}
+        onOpenSettings={() => setSettingsOpen(true)}
       />
 
       <main className="main-content">
@@ -111,42 +153,51 @@ function AppContent() {
             <Routes location={location}>
               <Route path="/" element={<Navigate to="/identify" replace />} />
               <Route path="/identify" element={
-                <IdentificationView 
-                  isLoading={isLoading}
-                  predictions={predictions}
-                  audioUrl={audioUrl}
-                  uploadedFile={uploadedFile}
-                  fileInfo={fileInfo}
-                  onFileUpload={handleFileUpload}
-                />
+                <ProtectedRoute>
+                  <IdentificationView 
+                    isLoading={isLoading}
+                    predictions={predictions}
+                    audioUrl={audioUrl}
+                    uploadedFile={uploadedFile}
+                    fileInfo={fileInfo}
+                    onFileUpload={handleFileUpload}
+                  />
+                </ProtectedRoute>
               } />
-              <Route path="/dashboard" element={<Dashboard fullPage />} />
+              <Route path="/dashboard" element={
+                <ProtectedRoute>
+                  <Dashboard fullPage />
+                </ProtectedRoute>
+              } />
               <Route path="/history" element={
-                <History history={history} onSelect={() => {}} />
+                <ProtectedRoute>
+                  <History history={history} onSelect={() => {}} />
+                </ProtectedRoute>
               } />
               <Route path="/map" element={
-                <div className="map-view-page">
-                   <header className="page-header">
-                    <h1 className="page-title">Global Avian Map</h1>
-                    <p className="page-desc">Explore bird sightings and migration patterns worldwide.</p>
-                  </header>
-                  <div className="fullscreen-map card">
-                    <MapView species={predictions?.top_prediction} />
+                <ProtectedRoute>
+                  <div className="map-view-page">
+                     <header className="page-header">
+                      <h1 className="page-title">Global Avian Map</h1>
+                      <p className="page-desc">Explore bird sightings and migration patterns worldwide.</p>
+                    </header>
+                    <div className="fullscreen-map card">
+                      <MapView species={predictions?.top_prediction} />
+                    </div>
                   </div>
-                </div>
+                </ProtectedRoute>
               } />
               <Route path="/explorer" element={
-                <div className="centered-view">
-                  <div className="coming-soon">
-                    <h1>Species Explorer</h1>
-                    <p>Our comprehensive bird encyclopedia is currently under maintenance.</p>
-                  </div>
-                </div>
+                <ProtectedRoute>
+                  <Explorer />
+                </ProtectedRoute>
               } />
+              <Route path="*" element={<Navigate to="/identify" replace />} />
             </Routes>
           </motion.div>
         </AnimatePresence>
       </main>
+      <SettingsModal isOpen={settingsOpen} onClose={() => setSettingsOpen(false)} />
     </div>
   );
 }
@@ -154,7 +205,9 @@ function AppContent() {
 export default function App() {
   return (
     <Router>
-      <AppContent />
+      <AuthProvider>
+        <AppContent />
+      </AuthProvider>
     </Router>
   );
 }
