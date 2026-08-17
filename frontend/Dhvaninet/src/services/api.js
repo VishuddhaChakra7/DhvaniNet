@@ -10,6 +10,15 @@ export async function predictBirdSound(file) {
   const formData = new FormData();
   formData.append("file", file);
 
+  // Retrieve user settings configurations
+  const colormap = localStorage.getItem('dhvaninet_colormap') || 'VIRIDIS';
+  const cnnWeight = localStorage.getItem('dhvaninet_cnn_weight') || '0.7';
+  const protoWeight = localStorage.getItem('dhvaninet_proto_weight') || '0.3';
+
+  formData.append("colormap", colormap);
+  formData.append("cnn_weight", cnnWeight);
+  formData.append("proto_weight", protoWeight);
+
   try {
     const response = await api.post('/predict', formData, {
       headers: {
@@ -46,6 +55,24 @@ export async function getPrototypeAudio(species_code, prototype_id) {
 export async function getSpeciesSightings(ebird_code) {
   // Mock response for now as requested
   return { sightings: [] };
+}
+
+export async function getHistory() {
+  try {
+    const response = await api.get('/history');
+    return response.data;
+  } catch (error) {
+    throw new Error(error.response?.data?.detail || "History lookup failed");
+  }
+}
+
+export async function getSpeciesList() {
+  try {
+    const response = await api.get('/species');
+    return response.data;
+  } catch (error) {
+    throw new Error(error.response?.data?.detail || "Failed to load species list");
+  }
 }
 
 export default api;

@@ -1,4 +1,4 @@
-import React from 'react';
+import React, { useState } from 'react';
 import { NavLink } from 'react-router-dom';
 import { 
   Plus, 
@@ -7,20 +7,24 @@ import {
   Map as MapIcon, 
   History as HistoryIcon, 
   Compass,
-  ChevronLeft,
-  ChevronRight,
+  PanelLeft,
   Bird,
-  MessageSquare
+  MessageSquare,
+  LogOut
 } from 'lucide-react';
+import { useAuth } from '../context/AuthContext';
 import './Sidebar.css';
 
 const Sidebar = ({ 
   open, 
   onToggle, 
-  onNewAnalysis, 
   history, 
-  onSelectHistory 
+  onSelectHistory,
+  onOpenSettings
 }) => {
+  const { user, logout } = useAuth();
+  const [logoState, setLogoState] = useState('green'); // 'green' or 'blue'
+  
   const menuItems = [
     { id: 'identify', path: '/identify', label: 'Identify', icon: <Search size={20} /> },
     { id: 'dashboard', path: '/dashboard', label: 'Dashboard', icon: <LayoutDashboard size={20} /> },
@@ -29,26 +33,33 @@ const Sidebar = ({
     { id: 'history', path: '/history', label: 'History', icon: <HistoryIcon size={20} /> },
   ];
 
+  const userInitial = user?.email ? user.email.charAt(0).toUpperCase() : 'U';
+  const displayName = user?.email ? user.email.split('@')[0] : 'User';
+
   return (
     <aside className={`sidebar ${open ? 'expanded' : 'collapsed'}`}>
       <div className="sidebar-header">
         <div className="brand">
-          <div className="brand-logo">
-            <Bird size={24} color="#10a37f" />
+          <div 
+            className="brand-logo logo-clickable" 
+            onClick={() => setLogoState(prev => prev === 'green' ? 'blue' : 'green')}
+            title="Click to toggle logo bird!"
+            style={{ cursor: 'pointer' }}
+          >
+            <img 
+              src={logoState === 'green' ? "/logo_green.png" : "/logo_blue.png"} 
+              alt="DhvaniNet" 
+              style={{ width: '18px', height: '18px', objectFit: 'contain', transition: 'transform 0.2s ease' }} 
+            />
           </div>
-          {open && <span className="brand-text">DhvaniNet <span className="badge">AI</span></span>}
+          <span className="brand-text">DhvaniNet</span>
         </div>
         <button onClick={onToggle} className="toggle-btn" aria-label="Toggle Sidebar">
-          {open ? <ChevronLeft size={16} /> : <ChevronRight size={16} />}
+          <PanelLeft size={20} strokeWidth={2.5} />
         </button>
       </div>
 
-      <div className="sidebar-actions">
-        <button className="new-chat-btn" onClick={onNewAnalysis}>
-          <Plus size={18} />
-          {open && <span>New Analysis</span>}
-        </button>
-      </div>
+      {/* Sidebar actions removed for cleaner layout */}
 
       <nav className="sidebar-nav">
         {menuItems.map((item) => (
@@ -59,12 +70,12 @@ const Sidebar = ({
             title={!open ? item.label : ''}
           >
             <span className="nav-icon">{item.icon}</span>
-            {open && <span className="nav-label">{item.label}</span>}
+            <span className="nav-label">{item.label}</span>
           </NavLink>
         ))}
       </nav>
 
-      {open && (
+      {history.length > 0 && (
         <div className="sidebar-history-container">
           <div className="history-label">Recent Detections</div>
           <div className="history-list dark-scrollbar">
@@ -87,14 +98,17 @@ const Sidebar = ({
       )}
 
       <div className="sidebar-footer">
-        <div className="user-profile">
-          <div className="avatar">D</div>
-          {open && (
+        <div className="user-profile-wrapper">
+          <div className="user-profile" onClick={onOpenSettings} style={{ cursor: 'pointer' }}>
+            <div className="avatar">{userInitial}</div>
             <div className="user-info">
-              <div className="username">Dhvani User</div>
+              <div className="username" title={user?.email}>{displayName}</div>
               <div className="status">Free Account</div>
             </div>
-          )}
+          </div>
+          <button onClick={logout} className="logout-btn" title="Sign Out">
+            <LogOut size={16} />
+          </button>
         </div>
       </div>
     </aside>

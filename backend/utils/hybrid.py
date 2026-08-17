@@ -1,4 +1,4 @@
-def combine_predictions(cnn_results, proto_results, bird_info):
+def combine_predictions(cnn_results, proto_results, bird_info, cnn_weight=0.7, proto_weight=0.3):
     combined = {}
     all_labels = set(cnn_results.keys()).union(set(proto_results.keys()))
     
@@ -9,7 +9,7 @@ def combine_predictions(cnn_results, proto_results, bird_info):
         # normalize proto score to 0-1 range roughly, handling negative cosine sim
         proto_score = max(0.0, proto_score)
         
-        final_score = 0.7 * cnn_score + 0.3 * proto_score
+        final_score = cnn_weight * cnn_score + proto_weight * proto_score
         combined[label] = final_score
         
     sorted_labels = sorted(combined.items(), key=lambda x: x[1], reverse=True)

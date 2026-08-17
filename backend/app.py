@@ -5,6 +5,9 @@ import json
 import pandas as pd
 from flask import Flask, request, jsonify, send_from_directory
 from flask_cors import CORS
+from dotenv import load_dotenv
+from functools import wraps
+from supabase import create_client, Client
 
 from utils.audio import preprocess_audio
 from utils.cnn_predict import load_cnn_model, predict_cnn
@@ -13,10 +16,48 @@ from utils.hybrid import combine_predictions
 from utils.visualization import generate_spectrogram_base64
 from utils.localization import localize_prototype
 
+# Load Environment Variables
+load_dotenv()
+
 app = Flask(__name__)
 CORS(app)
 
 device = torch.device("cuda" if torch.cuda.is_available() else "cpu")
+
+# Initialize Supabase Client
+SUPABASE_URL = os.environ.get("SUPABASE_URL")
+SUPABASE_KEY = os.environ.get("SUPABASE_KEY")
+supabase: Client = None
+
+if SUPABASE_URL and SUPABASE_KEY:
+    try:
+        supabase = create_client(SUPABASE_URL, SUPABASE_KEY)
+        print("Supabase client initialized successfully.")
+    except Exception as e:
+        print(f"Error initializing Supabase client: {e}")
+else:
+    print("Warning: SUPABASE_URL or SUPABASE_KEY missing from environment variables.")
+
+# Authentication Decorator
+def require_auth(f):
+    @wraps(f)
+    def decorated(*args, **kwargs):
+        if not supabase:
+            return jsonify({"detail": "Supabase client is not configured on the backend."}), 503
+            
+        auth_header = request.headers.get("Authorization")
+        if not auth_header or not auth_header.startswith("Bearer "):
+            return jsonify({"detail": "Missing or invalid authorization token"}), 401
+            
+        token = auth_header.split(" ")[1]
+        try:
+            user_response = supabase.auth.get_user(token)
+            request.user = user_response.user
+        except Exception as e:
+            return jsonify({"detail": f"Invalid or expired authorization token: {str(e)}"}), 401
+            
+        return f(*args, **kwargs)
+    return decorated
 
 # Paths
 BASE_DIR = os.path.dirname(os.path.abspath(__name__))
@@ -62,6 +103,7 @@ def serve_prototype(filename):
     return jsonify({"detail": "Prototype not found"}), 404
 
 @app.route('/predict', methods=['POST'])
+@require_auth
 def predict():
     if 'file' not in request.files:
         return jsonify({"detail": "No file part"}), 400
@@ -75,41 +117,94 @@ def predict():
     os.close(temp_fd)
     
     try:
-        file.save(temp_path)
-        
-        # Preprocess
-        mel_db_tensor = preprocess_audio(temp_path)
-        
-        # Generate Spectrogram Base64
-        spectrogram_b64 = generate_spectrogram_base64(mel_db_tensor)
-        
-        input_tensor = mel_db_tensor.to(device)
-        
-        # CNN Prediction
-        cnn_results = predict_cnn(model, input_tensor, idx_to_label)
-        
-        # Prototype Prediction
-        proto_results = predict_prototype(model, input_tensor, prototypes, idx_to_label)
-        
-        # Combine
-        top_prediction, alternatives = combine_predictions(cnn_results, proto_results, bird_info)
-        
-        # Localize target prototype in audio
-        label_to_idx = {v: k for k, v in idx_to_label.items()}
-        target_idx = label_to_idx[top_prediction['code']]
-        target_prototype = prototypes[str(target_idx)] if str(target_idx) in prototypes else prototypes[target_idx]
-        highlight_time = localize_prototype(temp_path, model, target_prototype, device)
-        
-        # Add prototype audio
-        prototype_audio_path = f"/static/prototypes/{top_prediction['code']}.wav"
-        
-        return jsonify({
-            "top_prediction": top_prediction,
-            "alternatives": alternatives,
-            "highlight": highlight_time,
-            "prototype_audio": prototype_audio_path,
-            "spectrogram": spectrogram_b64
-        })
+      file.save(temp_path)
+      
+      # Retrieve settings parameters from client request body/form
+      colormap_name = request.form.get("colormap", "VIRIDIS")
+      cnn_weight = float(request.form.get("cnn_weight", 0.7))
+      proto_weight = float(request.form.get("proto_weight", 0.3))
+
+      # Preprocess
+      mel_db_tensor = preprocess_audio(temp_path)
+      
+      # Generate Spectrogram Base64
+      spectrogram_b64 = generate_spectrogram_base64(mel_db_tensor, colormap_name)
+      
+      input_tensor = mel_db_tensor.to(device)
+      
+      # CNN Prediction
+      cnn_results = predict_cnn(model, input_tensor, idx_to_label)
+      
+      # Prototype Prediction
+      proto_results = predict_prototype(model, input_tensor, prototypes, idx_to_label)
+      
+      # Combine
+      top_prediction, alternatives = combine_predictions(
+          cnn_results, proto_results, bird_info, cnn_weight, proto_weight
+      )
+      
+      # Localize target prototype in audio
+      label_to_idx = {v: k for k, v in idx_to_label.items()}
+      target_idx = label_to_idx[top_prediction['code']]
+      target_prototype = prototypes[str(target_idx)] if str(target_idx) in prototypes else prototypes[target_idx]
+      highlight_time = localize_prototype(temp_path, model, target_prototype, device)
+      
+      # Add prototype audio
+      prototype_audio_path = f"/static/prototypes/{top_prediction['code']}.wav"
+      
+      # Save to Supabase Database (if available)
+      if supabase:
+          try:
+              # Get optional coordinates from client
+              lat = request.form.get("lat")
+              lng = request.form.get("lng")
+              
+              analysis_data = {
+                  "user_id": request.user.id,
+                  "filename": file.filename,
+                  "duration": "5.0s",
+                  "lat": float(lat) if lat else None,
+                  "lng": float(lng) if lng else None
+              }
+              
+              analysis_res = supabase.table("analyses").insert(analysis_data).execute()
+              
+              if analysis_res.data:
+                  analysis_id = analysis_res.data[0]["id"]
+                  
+                  # Top prediction
+                  top_pred_data = {
+                      "analysis_id": analysis_id,
+                      "species_name": top_prediction["name"],
+                      "confidence": float(top_prediction["confidence"]),
+                      "species_code": top_prediction["code"],
+                      "is_top": True,
+                      "highlight_start": float(highlight_time["start"]),
+                      "highlight_end": float(highlight_time["end"])
+                  }
+                  
+                  predictions_list = [top_pred_data]
+                  for alt in alternatives:
+                      predictions_list.append({
+                          "analysis_id": analysis_id,
+                          "species_name": alt["name"],
+                          "confidence": float(alt["confidence"]),
+                          "species_code": alt["code"],
+                          "is_top": False
+                      })
+                      
+                  supabase.table("predictions").insert(predictions_list).execute()
+                  print("Analysis and predictions saved to Supabase DB.")
+          except Exception as db_err:
+              print(f"Failed to log analysis to database: {db_err}")
+
+      return jsonify({
+          "top_prediction": top_prediction,
+          "alternatives": alternatives,
+          "highlight": highlight_time,
+          "prototype_audio": prototype_audio_path,
+          "spectrogram": spectrogram_b64
+      })
 
     except Exception as e:
         import traceback
@@ -120,6 +215,110 @@ def predict():
         # Cleanup
         if os.path.exists(temp_path):
             os.remove(temp_path)
+
+@app.route('/history', methods=['GET'])
+@require_auth
+def get_history():
+    try:
+        # Fetch analyses with their linked predictions
+        res = supabase.table("analyses") \
+            .select("*, predictions(*)") \
+            .eq("user_id", request.user.id) \
+            .order("created_at", desc=True) \
+            .execute()
+            
+        formatted_history = []
+        for row in res.data:
+            top_pred = next((p for p in row.get("predictions", []) if p.get("is_top")), None)
+            formatted_history.append({
+                "id": row["id"],
+                "name": row["filename"],
+                "bird": top_pred["species_name"] if top_pred else "Unknown",
+                "conf": round(top_pred["confidence"] * 100) if top_pred else 0,
+                "time": row["created_at"],
+                "lat": float(row["lat"]) if row["lat"] is not None else None,
+                "lng": float(row["lng"]) if row["lng"] is not None else None
+            })
+            
+        return jsonify(formatted_history)
+    except Exception as e:
+        return jsonify({"detail": str(e)}), 500
+
+@app.route('/species', methods=['GET'])
+@require_auth
+def get_species_list():
+    try:
+        path = os.path.join(BASE_DIR, "model", "species_encyclopedia.json")
+        with open(path, "r") as f:
+            data = json.load(f)
+        return jsonify(data)
+    except Exception as e:
+        return jsonify({"detail": str(e)}), 500
+
+@app.route('/species/<ebird_code>', methods=['GET'])
+@require_auth
+def get_species_detail(ebird_code):
+    try:
+        path = os.path.join(BASE_DIR, "model", "species_encyclopedia.json")
+        with open(path, "r") as f:
+            data = json.load(f)
+        if ebird_code in data:
+            details = data[ebird_code].copy()
+            
+            # Read location params passed from client default settings
+            lat = request.args.get("lat", "-1.2921") # default Nairobi, Kenya
+            lng = request.args.get("lng", "36.8219")
+            
+            ebird_api_key = os.environ.get("EBIRD_API_KEY")
+            sightings = []
+            
+            if ebird_api_key and ebird_api_key != "your-ebird-api-key" and ebird_api_key.strip() != "":
+                try:
+                    url = f"https://api.ebird.org/v2/data/obs/geo/recent/{ebird_code}"
+                    headers = {"x-ebirdapitoken": ebird_api_key}
+                    params = {
+                        "lat": float(lat),
+                        "lng": float(lng),
+                        "dist": 500 # search within 500km
+                    }
+                    response = requests.get(url, headers=headers, params=params, timeout=5)
+                    if response.status_code == 200:
+                        ebird_data = response.json()
+                        for obs in ebird_data:
+                            sightings.append({
+                                "lat": obs["lat"],
+                                "lng": obs["lng"],
+                                "type": f"Observed ({obs.get('howMany', 1)})",
+                                "author": obs.get("locName", "eBird Sighting"),
+                                "date": obs.get("obsDt", "Recent")
+                            })
+                        print(f"Loaded {len(sightings)} sightings from eBird API.")
+                except Exception as api_err:
+                    print(f"eBird API call failed, falling back to local metadata: {api_err}")
+            
+            # Fallback to local dataset coordinates if eBird API returns nothing/no key
+            if not sightings and os.path.exists(METADATA_PATH):
+                try:
+                    df = pd.read_csv(METADATA_PATH)
+                    # Filter by primary_label
+                    species_df = df[df["primary_label"] == ebird_code].head(12)
+                    for _, row in species_df.iterrows():
+                        if pd.notna(row["latitude"]) and pd.notna(row["longitude"]):
+                            sightings.append({
+                                "lat": float(row["latitude"]),
+                                "lng": float(row["longitude"]),
+                                "type": row.get("type", "Call"),
+                                "author": row.get("author", "Researcher"),
+                                "date": "Dataset Record"
+                            })
+                except Exception as csv_err:
+                    print(f"Error reading CSV sightings: {csv_err}")
+            
+            details["sightings"] = sightings
+            return jsonify(details)
+        return jsonify({"detail": "Species not found"}), 404
+    except Exception as e:
+        return jsonify({"detail": str(e)}), 500
 
 if __name__ == '__main__':
     app.run(host='0.0.0.0', port=8000, debug=True)
