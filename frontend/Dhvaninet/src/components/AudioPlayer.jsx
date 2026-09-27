@@ -104,12 +104,39 @@ const AudioPlayer = ({ audioUrl, fileName }) => {
 };
 
 // ── Live Waveform Canvas ──────────────────────────────────────────────────────
+const audioSourceMap = new WeakMap();
+
+function getAudioAnalyser(audioElement) {
+  if (!audioElement) return null;
+  if (audioSourceMap.has(audioElement)) {
+    return audioSourceMap.get(audioElement);
+  }
+
+  try {
+    const AudioContextClass = window.AudioContext || window.webkitAudioContext;
+    if (!AudioContextClass) return null;
+    const ctx = new AudioContextClass();
+    const analyser = ctx.createAnalyser();
+    analyser.fftSize = 128;
+    analyser.smoothingTimeConstant = 0.82;
+
+    const source = ctx.createMediaElementSource(audioElement);
+    source.connect(analyser);
+    analyser.connect(ctx.destination);
+
+    const record = { ctx, analyser, source };
+    audioSourceMap.set(audioElement, record);
+    return record;
+  } catch (err) {
+    console.warn("Could not attach Web Audio visualizer:", err);
+    return null;
+  }
+}
+
 function WaveformVisualizer({ audioRef, isPlaying }) {
   const canvasRef = useRef(null);
   const animFrameRef = useRef(null);
-  const analyserRef = useRef(null);
-  const sourceRef = useRef(null);
-  const audioCtxRef = useRef(null);
+  const audioRecordRef = useRef(null);
   const idlePhaseRef = useRef(0);
 
   // Wire up Web Audio API once
@@ -117,24 +144,13 @@ function WaveformVisualizer({ audioRef, isPlaying }) {
     const audio = audioRef.current;
     if (!audio) return;
 
-    const ctx = new (window.AudioContext || window.webkitAudioContext)();
-    const analyser = ctx.createAnalyser();
-    analyser.fftSize = 128;
-    analyser.smoothingTimeConstant = 0.82;
-
-    const source = ctx.createMediaElementSource(audio);
-    source.connect(analyser);
-    analyser.connect(ctx.destination);
-
-    audioCtxRef.current = ctx;
-    analyserRef.current = analyser;
-    sourceRef.current = source;
+    const record = getAudioAnalyser(audio);
+    audioRecordRef.current = record;
 
     return () => {
-      cancelAnimationFrame(animFrameRef.current);
-      source.disconnect();
-      analyser.disconnect();
-      ctx.close();
+      if (animFrameRef.current) {
+        cancelAnimationFrame(animFrameRef.current);
+      }
     };
   }, [audioRef]);
 
@@ -143,7 +159,6 @@ function WaveformVisualizer({ audioRef, isPlaying }) {
     const canvas = canvasRef.current;
     if (!canvas) return;
     const ctx = canvas.getContext('2d');
-    const analyser = analyserRef.current;
 
     const PRIMARY = '#10a37f';
     const PRIMARY_DIM = 'rgba(16,163,127,0.15)';
@@ -157,6 +172,7 @@ function WaveformVisualizer({ audioRef, isPlaying }) {
       const barCount = 48;
       const gap = 3;
       const barW = (W - gap * (barCount - 1)) / barCount;
+      const analyser = audioRecordRef.current?.analyser;
 
       if (analyser && isPlaying) {
         // Live frequency data
@@ -200,12 +216,16 @@ function WaveformVisualizer({ audioRef, isPlaying }) {
     };
 
     // Resume AudioContext if suspended (browser autoplay policy)
-    if (audioCtxRef.current?.state === 'suspended') {
-      audioCtxRef.current.resume();
+    if (audioRecordRef.current?.ctx?.state === 'suspended') {
+      audioRecordRef.current.ctx.resume();
     }
 
     draw();
-    return () => cancelAnimationFrame(animFrameRef.current);
+    return () => {
+      if (animFrameRef.current) {
+        cancelAnimationFrame(animFrameRef.current);
+      }
+    };
   }, [isPlaying]);
 
   return (

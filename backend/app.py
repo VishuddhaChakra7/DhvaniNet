@@ -2,6 +2,7 @@ import os
 import tempfile
 import torch
 import json
+import requests
 import pandas as pd
 from flask import Flask, request, jsonify, send_from_directory
 from flask_cors import CORS
@@ -61,8 +62,8 @@ def require_auth(f):
 
 # Paths
 BASE_DIR = os.path.dirname(os.path.abspath(__name__))
-MODEL_PATH = os.path.join(BASE_DIR, "model", "convnext_bird_model.pth")
-PROTOTYPES_PATH = os.path.join(BASE_DIR, "model", "prototypes.pt")
+MODEL_PATH = os.path.join(BASE_DIR, "model", "convnext_bird_model_v2.pth")
+PROTOTYPES_PATH = os.path.join(BASE_DIR, "model", "prototypes_v2.pt")
 LABEL_MAP_PATH = os.path.join(BASE_DIR, "model", "label_map.json")
 DATASET_DIR = os.path.join(BASE_DIR, "..", "dataset", "birdclef_Conv_30birds")
 METADATA_PATH = os.path.join(BASE_DIR, "model", "filtered_metadata.csv")
@@ -242,7 +243,8 @@ def get_history():
             
         return jsonify(formatted_history)
     except Exception as e:
-        return jsonify({"detail": str(e)}), 500
+        print(f"History fetch note (e.g. database schema not yet run in Supabase): {e}")
+        return jsonify([]), 200
 
 @app.route('/species', methods=['GET'])
 @require_auth

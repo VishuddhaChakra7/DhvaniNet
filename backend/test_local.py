@@ -5,8 +5,8 @@ from utils.cnn_predict import load_cnn_model
 from utils.localization import localize_prototype
 
 device = torch.device("cpu")
-MODEL_PATH = "model/convnext_bird_model.pth"
-PROTOTYPES_PATH = "model/prototypes.pt"
+MODEL_PATH = "model/convnext_bird_model_v2.pth"
+PROTOTYPES_PATH = "model/prototypes_v2.pt"
 LABEL_MAP_PATH = "model/label_map.json"
 FILE_PATH = r"D:\FY_Project\DhvaniNet\dataset\birdclef_Conv_30birds\audio\carcha1\XC194472.ogg"
 
