@@ -417,3 +417,114 @@
     padding-right: 14px;
   }
 }
+
+/* =============================
+   IMAGE UPLOAD BUTTON
+   ============================= */
+.image-upload-btn {
+  width: 36px;
+  height: 36px;
+  border-radius: 50%;
+  background: transparent;
+  border: 1.5px solid var(--border-light);
+  color: var(--text-muted);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  cursor: pointer;
+  flex-shrink: 0;
+  transition: var(--transition);
+}
+
+.image-upload-btn:hover {
+  border-color: var(--primary);
+  color: var(--primary);
+  background: rgba(var(--primary-rgb, 99, 102, 241), 0.06);
+}
+
+.image-upload-btn.has-image {
+  border-color: var(--primary);
+  color: var(--primary);
+  background: rgba(var(--primary-rgb, 99, 102, 241), 0.1);
+}
+
+/* =============================
+   IMAGE PREVIEWS
+   ============================= */
+
+/* Hero screen image preview */
+.hero-image-preview {
+  position: relative;
+  margin-bottom: 14px;
+  display: inline-flex;
+  border-radius: 12px;
+  overflow: visible;
+}
+
+/* Thread footer image preview strip */
+.thread-image-preview {
+  position: relative;
+  display: inline-flex;
+  margin: 0 0 8px 12px;
+  border-radius: 10px;
+  overflow: visible;
+}
+
+.preview-thumb {
+  width: 72px;
+  height: 72px;
+  object-fit: cover;
+  border-radius: 10px;
+  border: 2px solid var(--border-light);
+  display: block;
+}
+
+.remove-image-btn {
+  position: absolute;
+  top: -7px;
+  right: -7px;
+  width: 20px;
+  height: 20px;
+  border-radius: 50%;
+  background: var(--bg-secondary);
+  border: 1.5px solid var(--border-light);
+  color: var(--text-muted);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  cursor: pointer;
+  transition: var(--transition);
+  padding: 0;
+}
+
+.remove-image-btn:hover {
+  background: var(--bg-main);
+  color: var(--text-main);
+}
+
+/* =============================
+   USER BUBBLE IMAGE THUMBNAIL
+   ============================= */
+.user-bubble-image {
+  margin-bottom: 8px;
+}
+
+.bubble-thumb {
+  width: 160px;
+  height: 120px;
+  object-fit: cover;
+  border-radius: 10px;
+  display: block;
+  border: 1.5px solid rgba(255,255,255,0.15);
+}
+
+/* =============================
+   HERO HINT TEXT
+   ============================= */
+.hero-image-hint {
+  margin-top: 12px;
+  font-size: 0.78rem;
+  color: var(--text-muted);
+  opacity: 0.7;
+  letter-spacing: 0.01em;
+}

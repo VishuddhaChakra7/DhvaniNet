@@ -2,12 +2,9 @@ import React, { useState, useRef, useEffect } from 'react';
 import { 
   ArrowUp, 
   RotateCcw, 
-  MapPin, 
-  Compass, 
-  ShieldAlert, 
-  Utensils, 
-  Lightbulb, 
-  Feather
+  MapPin,
+  ImagePlus,
+  X
 } from 'lucide-react';
 import { MapContainer, TileLayer, Marker, Popup } from 'react-leaflet';
 import { chatExplorer } from '../services/api';
@@ -29,7 +26,7 @@ L.Marker.prototype.options.icon = DefaultIcon;
 
 const PLACEHOLDERS = [
   "Ask about the Harpy Eagle and its hunting tactics...",
-  "Identify a bird: small, yellow chest, curved beak...",
+  "Upload a photo of a bird to identify it instantly...",
   "How do Arctic Terns navigate 44,000 miles across oceans?...",
   "What is the difference between a Crow and a Raven?...",
   "Which birds have the most colorful rainbow plumage?",
@@ -40,7 +37,10 @@ const Explorer = () => {
   const [messages, setMessages] = useState([]);
   const [input, setInput] = useState('');
   const [loading, setLoading] = useState(false);
+  const [imagePreview, setImagePreview] = useState(null); // data URL for preview
+  const [imageB64, setImageB64] = useState(null);         // base64 to send
   const messagesEndRef = useRef(null);
+  const fileInputRef = useRef(null);
 
   // Typewriter Cycling Placeholder Effect
   const [placeholderText, setPlaceholderText] = useState('');
@@ -83,14 +83,105 @@ const Explorer = () => {
     scrollToBottom();
   }, [messages, loading]);
 
+  // Helper to process an image file
+  const processImageFile = (file) => {
+    if (!file || !file.type.startsWith('image/')) return;
+    const reader = new FileReader();
+    reader.onload = (ev) => {
+      setImagePreview(ev.target.result);
+      setImageB64(ev.target.result); // full data URL — backend strips prefix
+    };
+    reader.readAsDataURL(file);
+  };
+
+  // Handle image file selection from file input
+  const handleImageSelect = (e) => {
+    const file = e.target.files[0];
+    if (!file) return;
+    processImageFile(file);
+    // Reset file input so same file can be re-selected
+    e.target.value = '';
+  };
+
+  // Common clipboard paste handler for inputs & window
+  const handlePasteEvent = (e) => {
+    const clipboardData = e.clipboardData || window.clipboardData;
+    if (!clipboardData) return;
+
+    // 1. Check for files (e.g. copied image file from file explorer or screenshot)
+    if (clipboardData.files && clipboardData.files.length > 0) {
+      for (let i = 0; i < clipboardData.files.length; i++) {
+        const file = clipboardData.files[i];
+        if (file.type && file.type.startsWith('image/')) {
+          e.preventDefault();
+          processImageFile(file);
+          return;
+        }
+      }
+    }
+
+    // 2. Check for clipboard items (e.g. image copied from browser or snipping tool)
+    if (clipboardData.items && clipboardData.items.length > 0) {
+      for (let i = 0; i < clipboardData.items.length; i++) {
+        const item = clipboardData.items[i];
+        if (item.type && item.type.startsWith('image/')) {
+          const file = item.getAsFile();
+          if (file) {
+            e.preventDefault();
+            processImageFile(file);
+            return;
+          }
+        }
+      }
+    }
+  };
+
+  // Handle clipboard paste (Ctrl+V) anywhere on the page
+  useEffect(() => {
+    window.addEventListener('paste', handlePasteEvent);
+    return () => window.removeEventListener('paste', handlePasteEvent);
+  }, []);
+
+  // Handle drag and drop image files
+  const handleDrop = (e) => {
+    e.preventDefault();
+    if (e.dataTransfer && e.dataTransfer.files && e.dataTransfer.files.length > 0) {
+      for (let i = 0; i < e.dataTransfer.files.length; i++) {
+        const file = e.dataTransfer.files[i];
+        if (file.type && file.type.startsWith('image/')) {
+          processImageFile(file);
+          break;
+        }
+      }
+    }
+  };
+
+  const handleDragOver = (e) => {
+    e.preventDefault();
+  };
+
+  const clearImage = () => {
+    setImagePreview(null);
+    setImageB64(null);
+  };
+
   const handleSendMessage = async (textToSend) => {
     const query = (textToSend || input).trim();
-    if (!query || loading) return;
+    if ((!query && !imageB64) || loading) return;
 
-    const userMsg = { role: 'user', content: query };
+    // Build display message — include image preview URL if any
+    const userMsg = { 
+      role: 'user', 
+      content: query || 'Identify this bird for me.',
+      imagePreview: imagePreview || null
+    };
+
     const newMessages = [...messages, userMsg];
     setMessages(newMessages);
     setInput('');
+
+    const capturedImage = imageB64;
+    clearImage();
     setLoading(true);
 
     try {
@@ -98,7 +189,13 @@ const Explorer = () => {
       const savedLng = localStorage.getItem('dhvaninet_default_lng') || '36.8219';
 
       const historyContext = newMessages.map(m => ({ role: m.role, content: m.content }));
-      const response = await chatExplorer(query, historyContext, savedLat, savedLng);
+      const response = await chatExplorer(
+        userMsg.content,
+        historyContext,
+        savedLat,
+        savedLng,
+        capturedImage
+      );
 
       const aiMsg = {
         role: 'model',
@@ -114,7 +211,7 @@ const Explorer = () => {
         ...prev, 
         { 
           role: 'model', 
-          content: "Could not complete ornithology lookup. Please check your network or API keys.",
+          content: err.message || "Could not complete ornithology lookup. Please check your network or API keys.",
           error: true
         }
       ]);
@@ -126,13 +223,18 @@ const Explorer = () => {
   const handleClearChat = () => {
     setMessages([]);
     setInput('');
+    clearImage();
   };
 
   const isThreadActive = messages.length > 0;
 
   return (
-    <div className={`minimal-explorer-page ${isThreadActive ? 'thread-active' : 'centered-home'}`}>
-      {/* Subtle Top Reset when in conversation */}
+    <div 
+      className={`minimal-explorer-page ${isThreadActive ? 'thread-active' : 'centered-home'}`}
+      onDrop={handleDrop}
+      onDragOver={handleDragOver}
+    >
+      {/* Top Header when in conversation */}
       {isThreadActive && (
         <header className="minimal-header">
           <div className="header-brand">
@@ -148,30 +250,61 @@ const Explorer = () => {
 
       {/* Main Content Area */}
       {!isThreadActive ? (
-        /* Pure Minimalist Home: Heading + Search Bar */
+        /* Pure Minimalist Home */
         <div className="hero-centered-container">
           <h1 className="pure-heading">What would you like to know about birds?</h1>
           
+          {/* Image preview on home screen */}
+          {imagePreview && (
+            <div className="hero-image-preview">
+              <img src={imagePreview} alt="Selected bird" className="preview-thumb" />
+              <button className="remove-image-btn" onClick={clearImage} title="Remove image">
+                <X size={14} />
+              </button>
+            </div>
+          )}
+
           <form 
             onSubmit={(e) => { e.preventDefault(); handleSendMessage(); }} 
             className="hero-search-bar"
           >
+            {/* Hidden file input */}
+            <input
+              ref={fileInputRef}
+              type="file"
+              accept="image/*"
+              style={{ display: 'none' }}
+              onChange={handleImageSelect}
+              id="hero-image-upload"
+            />
+            {/* Image upload button */}
+            <button
+              type="button"
+              className={`image-upload-btn ${imagePreview ? 'has-image' : ''}`}
+              onClick={() => fileInputRef.current?.click()}
+              title="Upload or paste image (Ctrl+V)"
+            >
+              <ImagePlus size={18} />
+            </button>
+
             <input
               type="text"
               className="hero-input"
               placeholder={placeholderText || "Ask anything about any bird..."}
               value={input}
               onChange={(e) => setInput(e.target.value)}
+              onPaste={handlePasteEvent}
               autoFocus
             />
             <button 
               type="submit" 
-              className={`hero-send-btn ${input.trim() ? 'active' : ''}`}
-              disabled={!input.trim()}
+              className={`hero-send-btn ${(input.trim() || imagePreview) ? 'active' : ''}`}
+              disabled={!input.trim() && !imagePreview}
             >
               <ArrowUp size={18} />
             </button>
           </form>
+          <p className="hero-image-hint">📷 Upload or paste (Ctrl+V) a bird photo to identify it</p>
         </div>
       ) : (
         /* Active Conversation View */
@@ -181,6 +314,12 @@ const Explorer = () => {
               <div key={index} className={`msg-row ${msg.role === 'user' ? 'user-msg' : 'ai-msg'}`}>
                 {msg.role === 'user' ? (
                   <div className="user-bubble">
+                    {/* Show image thumbnail if the user sent one */}
+                    {msg.imagePreview && (
+                      <div className="user-bubble-image">
+                        <img src={msg.imagePreview} alt="Uploaded bird" className="bubble-thumb" />
+                      </div>
+                    )}
                     {msg.content}
                   </div>
                 ) : (
@@ -283,22 +422,52 @@ const Explorer = () => {
 
           {/* Fixed Bottom Input in Conversation */}
           <footer className="thread-footer">
+            {/* Image preview strip above input */}
+            {imagePreview && (
+              <div className="thread-image-preview">
+                <img src={imagePreview} alt="Selected bird" className="preview-thumb" />
+                <button className="remove-image-btn" onClick={clearImage} title="Remove image">
+                  <X size={12} />
+                </button>
+              </div>
+            )}
             <form 
               onSubmit={(e) => { e.preventDefault(); handleSendMessage(); }} 
               className="thread-input-bar"
             >
+              {/* Hidden file input */}
+              <input
+                ref={fileInputRef}
+                type="file"
+                accept="image/*"
+                style={{ display: 'none' }}
+                onChange={handleImageSelect}
+                id="thread-image-upload"
+              />
+              {/* Image upload button */}
+              <button
+                type="button"
+                className={`image-upload-btn ${imagePreview ? 'has-image' : ''}`}
+                onClick={() => fileInputRef.current?.click()}
+                title="Upload or paste image (Ctrl+V)"
+                disabled={loading}
+              >
+                <ImagePlus size={16} />
+              </button>
+
               <input
                 type="text"
                 className="thread-input"
-                placeholder={placeholderText || "Ask a follow-up question..."}
+                placeholder={imagePreview ? "Ask about this bird..." : (placeholderText || "Ask a follow-up or paste an image...")}
                 value={input}
                 onChange={(e) => setInput(e.target.value)}
+                onPaste={handlePasteEvent}
                 disabled={loading}
               />
               <button 
                 type="submit" 
-                className={`thread-send-btn ${input.trim() ? 'active' : ''}`}
-                disabled={!input.trim() || loading}
+                className={`thread-send-btn ${(input.trim() || imagePreview) ? 'active' : ''}`}
+                disabled={(!input.trim() && !imagePreview) || loading}
               >
                 <ArrowUp size={16} />
               </button>

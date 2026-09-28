@@ -87,9 +87,11 @@ export async function searchExplorer(query, lat, lng) {
   }
 }
 
-export async function chatExplorer(message, history, lat, lng) {
+export async function chatExplorer(message, history, lat, lng, image_b64 = null) {
   try {
-    const response = await api.post('/api/explore/chat', { message, history, lat, lng });
+    const payload = { message, history, lat, lng };
+    if (image_b64) payload.image_b64 = image_b64;
+    const response = await api.post('/api/explore/chat', payload);
     return response.data;
   } catch (error) {
     throw new Error(error.response?.data?.detail || "Failed to communicate with Avian AI");

@@ -11,7 +11,7 @@
 }
 
 .sidebar.expanded {
-  width: 180px;
+  width: 240px;
 }
 
 .sidebar.collapsed {
@@ -63,16 +63,15 @@
 
 .brand-text {
   font-family: 'Syne', sans-serif;
-  font-size: 90px;
+  font-size: 20px;
   font-weight: 800;
   color: #ffffff !important;
-  white-space: normal;
-  word-break: break-word;
-  letter-spacing: -1px;
-  line-height: 0.95;
+  white-space: nowrap;
+  letter-spacing: -0.5px;
+  line-height: 1;
   transition: opacity 0.25s cubic-bezier(0.4, 0, 0.2, 1), max-width 0.25s cubic-bezier(0.4, 0, 0.2, 1), margin-left 0.25s cubic-bezier(0.4, 0, 0.2, 1);
   opacity: 1;
-  max-width: 220px;
+  max-width: 160px;
   overflow: hidden;
   margin-left: 10px;
   filter: none;

@@ -1,9 +1,12 @@
 import os
 import tempfile
 import torch
+import base64
 import json
+import requests
 import pandas as pd
-import google.generativeai as genai
+import google.genai as genai
+from google.genai import types as genai_types
 from flask import Flask, request, jsonify, send_from_directory
 from flask_cors import CORS
 from dotenv import load_dotenv
@@ -343,8 +346,7 @@ def search_explorer():
         gemini_api_key = os.environ.get("GEMINI_API_KEY")
         if gemini_api_key and gemini_api_key != "your-gemini-api-key" and gemini_api_key.strip() != "":
             try:
-                genai.configure(api_key=gemini_api_key)
-                model = genai.GenerativeModel('gemini-1.5-flash')
+                client = genai.Client(api_key=gemini_api_key)
                 keys_list = list(species_dict.keys())
                 
                 # Check if this query matches one of our 30 local species
@@ -358,7 +360,10 @@ def search_explorer():
                 If it does NOT match any of these 30, return "EXTERNAL".
                 """
                 
-                response_match = model.generate_content(prompt_match)
+                response_match = client.models.generate_content(
+                    model="gemini-flash-lite-latest",
+                    contents=prompt_match
+                )
                 match_text = response_match.text.strip().lower()
                 
                 if match_text in species_dict:
@@ -385,7 +390,10 @@ def search_explorer():
                     Only return the raw JSON object inside code delimiters. Do not add any conversational text.
                     """
                     
-                    response_info = model.generate_content(prompt_info)
+                    response_info = client.models.generate_content(
+                        model="gemini-flash-lite-latest",
+                        contents=prompt_info
+                    )
                     info_text = response_info.text.strip()
                     
                     # Clean markdown code block if present
@@ -479,9 +487,12 @@ def chat_explorer():
         history = request.json.get('history', [])
         user_lat = request.json.get('lat', '-1.2921')
         user_lng = request.json.get('lng', '36.8219')
+        image_b64 = request.json.get('image_b64', None)  # Optional base64 image
 
+        if not user_message and not image_b64:
+            return jsonify({"detail": "Message or image is required"}), 400
         if not user_message:
-            return jsonify({"detail": "Message cannot be empty"}), 400
+            user_message = "What bird is in this image? Identify it and give me full details."
 
         gemini_api_key = os.environ.get("GEMINI_API_KEY")
         if not gemini_api_key or gemini_api_key == "your-gemini-api-key" or gemini_api_key.strip() == "":
@@ -491,14 +502,16 @@ def chat_explorer():
                 "suggested_prompts": []
             })
 
-        genai.configure(api_key=gemini_api_key)
-        model = genai.GenerativeModel('gemini-1.5-flash')
+        genai_client = genai.Client(api_key=gemini_api_key)
+        MODEL_NAME = "gemini-3.8-flash"
 
         # Format conversation context
         system_instruction = """
 You are AvianGPT (DhvaniAI), an intelligent, conversational ornithology and wildlife AI assistant.
 You specialize in bird identification, behaviors, vocalizations, migration patterns, habitats, anatomy, and global conservation.
 Provide clear, engaging, beautifully structured answers with markdown formatting (bullet points, bold text).
+
+If the user uploads an image, first identify what bird is in the image (or confirm there is no bird), then answer their question.
 
 IMPORTANT INSTRUCTION FOR BIRD IDENTIFICATION OR SPECIES FOCUS:
 Whenever the conversation focuses on a specific bird species (or when identifying a bird for the user), identify its valid 6-letter eBird taxon code (e.g., 'baldeg' for Bald Eagle, 'barswa' for Barn Swallow, 'peregr' for Peregrine Falcon, 'hoopoe' for Eurasian Hoopoe, 'amerob' for American Robin).
@@ -520,15 +533,51 @@ Also provide 3 suggested short follow-up questions at the very end in:
 ```
 """
 
-        # Build prompt history
+        # Build prompt history as text
         messages_prompt = system_instruction + "\n\n"
         for msg in history[-6:]:
             role = "User" if msg.get("role") == "user" else "AvianGPT"
             messages_prompt += f"{role}: {msg.get('content')}\n"
-        
         messages_prompt += f"User: {user_message}\nAvianGPT:"
 
-        response = model.generate_content(messages_prompt)
+        # Build content parts for the new SDK
+        content_parts = []
+        if image_b64:
+            try:
+                b64_data = image_b64.split(',')[-1]
+                image_bytes = base64.b64decode(b64_data)
+                mime_type = "image/jpeg"
+                if image_b64.startswith("data:image/png"):
+                    mime_type = "image/png"
+                elif image_b64.startswith("data:image/webp"):
+                    mime_type = "image/webp"
+                content_parts.append(
+                    genai_types.Part.from_bytes(data=image_bytes, mime_type=mime_type)
+                )
+                print(f"Image received: {mime_type}, {len(image_bytes)} bytes")
+            except Exception as img_err:
+                print(f"Failed to decode image: {img_err}")
+        content_parts.append(messages_prompt)
+
+        candidate_models = ["gemini-flash-lite-latest", "gemini-3.1-flash-lite", "gemini-3.8-flash"]
+        response = None
+        last_err = None
+        for m in candidate_models:
+            try:
+                response = genai_client.models.generate_content(
+                    model=m,
+                    contents=content_parts
+                )
+                if response and response.text:
+                    print(f"Gemini responded using model: {m}")
+                    break
+            except Exception as model_err:
+                print(f"Model {m} failed: {model_err}")
+                last_err = model_err
+
+        if not response or not response.text:
+            raise last_err or Exception("All Gemini models failed to respond.")
+
         raw_reply = response.text.strip()
 
         species_meta = None
