@@ -61,13 +61,18 @@ def require_auth(f):
     return decorated
 
 # Paths
-BASE_DIR = os.path.dirname(os.path.abspath(__name__))
-MODEL_PATH = os.path.join(BASE_DIR, "model", "convnext_bird_model_v2.pth")
-PROTOTYPES_PATH = os.path.join(BASE_DIR, "model", "prototypes_v2.pt")
-LABEL_MAP_PATH = os.path.join(BASE_DIR, "model", "label_map.json")
+BASE_DIR = os.path.dirname(os.path.abspath(__file__))
+MODEL_PATH = os.path.join(BASE_DIR, "model", "convnext_bird_model_50birds_best.pth")
+PROTOTYPES_PATH = os.path.join(BASE_DIR, "model", "prototypes_50birds_inference.pt")
+LABEL_MAP_PATH = os.path.join(BASE_DIR, "model", "label_map_50birds.json")
 DATASET_DIR = os.path.join(BASE_DIR, "..", "dataset", "birdclef_Conv_30birds")
-METADATA_PATH = os.path.join(BASE_DIR, "model", "filtered_metadata.csv")
+METADATA_PATH = os.path.join(BASE_DIR, "model", "train_metadata.csv")
+HYBRID_CONFIG_PATH = os.path.join(
+    BASE_DIR, "model", "hybrid_config_50birds.json"
+)
 
+with open(HYBRID_CONFIG_PATH, "r") as f:
+    hybrid_config = json.load(f)
 # Load Label Map
 print("Loading label map...")
 with open(LABEL_MAP_PATH, "r") as f:
@@ -140,9 +145,17 @@ def predict():
       proto_results = predict_prototype(model, input_tensor, prototypes, idx_to_label)
       
       # Combine
+      all_labels = list(label_map.keys())
       top_prediction, alternatives = combine_predictions(
-          cnn_results, proto_results, bird_info, cnn_weight, proto_weight
-      )
+          cnn_results=cnn_results,
+          proto_results=proto_results,
+          bird_info=bird_info,
+          cnn_weight=hybrid_config["cnn_weight"],
+          proto_weight=hybrid_config["prototype_weight"],
+          cnn_temperature=hybrid_config["cnn_temperature"],
+          proto_temperature=hybrid_config["prototype_temperature"],
+          all_labels=all_labels,
+    )
       
       # Localize target prototype in audio
       label_to_idx = {v: k for k, v in idx_to_label.items()}
