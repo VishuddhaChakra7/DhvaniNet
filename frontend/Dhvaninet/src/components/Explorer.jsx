@@ -1,12 +1,17 @@
-import React, { useState, useEffect, useRef } from 'react';
-import { Search, Volume2, Play, Pause, ChevronRight, BookOpen, MapPin, Activity, HelpCircle } from 'lucide-react';
+import React, { useState, useRef, useEffect } from 'react';
+import { 
+  ArrowUp, 
+  RotateCcw, 
+  MapPin,
+  ImagePlus,
+  X
+} from 'lucide-react';
 import { MapContainer, TileLayer, Marker, Popup } from 'react-leaflet';
-import { getSpeciesList, getSpeciesInfo } from '../services/api';
-import api from '../services/api';
+import { chatExplorer } from '../services/api';
 import 'leaflet/dist/leaflet.css';
 import './Explorer.css';
 
-// Leaflet marker fix
+// Leaflet marker configuration
 import L from 'leaflet';
 import markerIcon from 'leaflet/dist/images/marker-icon.png';
 import markerShadow from 'leaflet/dist/images/marker-shadow.png';
@@ -14,265 +19,462 @@ import markerShadow from 'leaflet/dist/images/marker-shadow.png';
 let DefaultIcon = L.icon({
     iconUrl: markerIcon,
     shadowUrl: markerShadow,
-    iconSize: [20, 32],
-    iconAnchor: [10, 32]
+    iconSize: [18, 30],
+    iconAnchor: [9, 30]
 });
 L.Marker.prototype.options.icon = DefaultIcon;
 
+const PLACEHOLDERS = [
+  "Ask about the Harpy Eagle and its hunting tactics...",
+  "Upload a photo of a bird to identify it instantly...",
+  "How do Arctic Terns navigate 44,000 miles across oceans?...",
+  "What is the difference between a Crow and a Raven?...",
+  "Which birds have the most colorful rainbow plumage?",
+  "Describe the courtship dance of the Greater Bird of Paradise..."
+];
+
 const Explorer = () => {
-  const [speciesDict, setSpeciesDict] = useState({});
-  const [loading, setLoading] = useState(true);
-  const [loadingDetails, setLoadingDetails] = useState(false);
-  const [error, setError] = useState('');
-  const [searchQuery, setSearchQuery] = useState('');
-  const [selectedSpecies, setSelectedSpecies] = useState(null);
-  
-  // Audio Player State inside details
-  const [isPlaying, setIsPlaying] = useState(false);
-  const audioRef = useRef(null);
+  const [messages, setMessages] = useState([]);
+  const [input, setInput] = useState('');
+  const [loading, setLoading] = useState(false);
+  const [imagePreview, setImagePreview] = useState(null); // data URL for preview
+  const [imageB64, setImageB64] = useState(null);         // base64 to send
+  const messagesEndRef = useRef(null);
+  const fileInputRef = useRef(null);
+
+  // Typewriter Cycling Placeholder Effect
+  const [placeholderText, setPlaceholderText] = useState('');
+  const [placeholderIdx, setPlaceholderIdx] = useState(0);
+  const [isDeleting, setIsDeleting] = useState(false);
 
   useEffect(() => {
-    const fetchSpecies = async () => {
-      try {
-        const data = await getSpeciesList();
-        setSpeciesDict(data);
-        // Load detailed info for first species by default
-        const keys = Object.keys(data);
-        if (keys.length > 0) {
-          handleSelectSpecies(keys[0]);
-        }
-      } catch (err) {
-        setError(err.message || 'Failed to load encyclopedia data.');
-      } finally {
-        setLoading(false);
+    const currentFullText = PLACEHOLDERS[placeholderIdx];
+    let timer;
+
+    if (!isDeleting) {
+      if (placeholderText.length < currentFullText.length) {
+        timer = setTimeout(() => {
+          setPlaceholderText(currentFullText.slice(0, placeholderText.length + 1));
+        }, 35);
+      } else {
+        timer = setTimeout(() => {
+          setIsDeleting(true);
+        }, 2200);
       }
+    } else {
+      if (placeholderText.length > 0) {
+        timer = setTimeout(() => {
+          setPlaceholderText(currentFullText.slice(0, placeholderText.length - 1));
+        }, 18);
+      } else {
+        setIsDeleting(false);
+        setPlaceholderIdx((prev) => (prev + 1) % PLACEHOLDERS.length);
+      }
+    }
+
+    return () => clearTimeout(timer);
+  }, [placeholderText, isDeleting, placeholderIdx]);
+
+  const scrollToBottom = () => {
+    messagesEndRef.current?.scrollIntoView({ behavior: 'smooth' });
+  };
+
+  useEffect(() => {
+    scrollToBottom();
+  }, [messages, loading]);
+
+  // Helper to process an image file
+  const processImageFile = (file) => {
+    if (!file || !file.type.startsWith('image/')) return;
+    const reader = new FileReader();
+    reader.onload = (ev) => {
+      setImagePreview(ev.target.result);
+      setImageB64(ev.target.result); // full data URL — backend strips prefix
     };
-    fetchSpecies();
+    reader.readAsDataURL(file);
+  };
+
+  // Handle image file selection from file input
+  const handleImageSelect = (e) => {
+    const file = e.target.files[0];
+    if (!file) return;
+    processImageFile(file);
+    // Reset file input so same file can be re-selected
+    e.target.value = '';
+  };
+
+  // Common clipboard paste handler for inputs & window
+  const handlePasteEvent = (e) => {
+    const clipboardData = e.clipboardData || window.clipboardData;
+    if (!clipboardData) return;
+
+    // 1. Check for files (e.g. copied image file from file explorer or screenshot)
+    if (clipboardData.files && clipboardData.files.length > 0) {
+      for (let i = 0; i < clipboardData.files.length; i++) {
+        const file = clipboardData.files[i];
+        if (file.type && file.type.startsWith('image/')) {
+          e.preventDefault();
+          processImageFile(file);
+          return;
+        }
+      }
+    }
+
+    // 2. Check for clipboard items (e.g. image copied from browser or snipping tool)
+    if (clipboardData.items && clipboardData.items.length > 0) {
+      for (let i = 0; i < clipboardData.items.length; i++) {
+        const item = clipboardData.items[i];
+        if (item.type && item.type.startsWith('image/')) {
+          const file = item.getAsFile();
+          if (file) {
+            e.preventDefault();
+            processImageFile(file);
+            return;
+          }
+        }
+      }
+    }
+  };
+
+  // Handle clipboard paste (Ctrl+V) anywhere on the page
+  useEffect(() => {
+    window.addEventListener('paste', handlePasteEvent);
+    return () => window.removeEventListener('paste', handlePasteEvent);
   }, []);
 
-  const handleSelectSpecies = async (code) => {
-    if (audioRef.current && isPlaying) {
-      audioRef.current.pause();
-      setIsPlaying(false);
-    }
-    
-    setLoadingDetails(true);
-    try {
-      const details = await getSpeciesInfo(code);
-      setSelectedSpecies({ code, ...details });
-    } catch (err) {
-      console.error("Failed to load species details:", err);
-      // Fallback to local dictionary copy if detail call fails
-      setSelectedSpecies({ code, ...speciesDict[code] });
-    } finally {
-      setLoadingDetails(false);
-    }
-  };
-
-  const togglePlay = () => {
-    if (audioRef.current) {
-      if (isPlaying) {
-        audioRef.current.pause();
-      } else {
-        audioRef.current.play();
+  // Handle drag and drop image files
+  const handleDrop = (e) => {
+    e.preventDefault();
+    if (e.dataTransfer && e.dataTransfer.files && e.dataTransfer.files.length > 0) {
+      for (let i = 0; i < e.dataTransfer.files.length; i++) {
+        const file = e.dataTransfer.files[i];
+        if (file.type && file.type.startsWith('image/')) {
+          processImageFile(file);
+          break;
+        }
       }
-      setIsPlaying(!isPlaying);
     }
   };
 
-  const filteredKeys = Object.keys(speciesDict).filter((key) => {
-    const s = speciesDict[key];
-    const query = searchQuery.toLowerCase();
-    return (
-      s.common_name.toLowerCase().includes(query) ||
-      s.scientific_name.toLowerCase().includes(query) ||
-      s.habitat.toLowerCase().includes(query)
-    );
-  });
+  const handleDragOver = (e) => {
+    e.preventDefault();
+  };
 
-  if (loading) {
-    return (
-      <div className="explorer-view loading centered">
-        <div className="spinner"></div>
-        <h3>Loading Avian Encyclopedia...</h3>
-      </div>
-    );
-  }
+  const clearImage = () => {
+    setImagePreview(null);
+    setImageB64(null);
+  };
 
-  if (error) {
-    return (
-      <div className="explorer-view error centered card">
-        <h3>Error Loading Encyclopedia</h3>
-        <p>{error}</p>
-      </div>
-    );
-  }
+  const handleSendMessage = async (textToSend) => {
+    const query = (textToSend || input).trim();
+    if ((!query && !imageB64) || loading) return;
+
+    // Build display message — include image preview URL if any
+    const userMsg = { 
+      role: 'user', 
+      content: query || 'Identify this bird for me.',
+      imagePreview: imagePreview || null
+    };
+
+    const newMessages = [...messages, userMsg];
+    setMessages(newMessages);
+    setInput('');
+
+    const capturedImage = imageB64;
+    clearImage();
+    setLoading(true);
+
+    try {
+      const savedLat = localStorage.getItem('dhvaninet_default_lat') || '-1.2921';
+      const savedLng = localStorage.getItem('dhvaninet_default_lng') || '36.8219';
+
+      const historyContext = newMessages.map(m => ({ role: m.role, content: m.content }));
+      const response = await chatExplorer(
+        userMsg.content,
+        historyContext,
+        savedLat,
+        savedLng,
+        capturedImage
+      );
+
+      const aiMsg = {
+        role: 'model',
+        content: response.reply,
+        species_meta: response.species_meta,
+        suggested_prompts: response.suggested_prompts || [],
+      };
+
+      setMessages(prev => [...prev, aiMsg]);
+    } catch (err) {
+      console.error("Chat error:", err);
+      setMessages(prev => [
+        ...prev, 
+        { 
+          role: 'model', 
+          content: err.message || "Could not complete ornithology lookup. Please check your network or API keys.",
+          error: true
+        }
+      ]);
+    } finally {
+      setLoading(false);
+    }
+  };
+
+  const handleClearChat = () => {
+    setMessages([]);
+    setInput('');
+    clearImage();
+  };
+
+  const isThreadActive = messages.length > 0;
 
   return (
-    <div className="explorer-view">
-      <header className="view-header">
-        <div className="header-top">
-          <h1 className="view-title">Avian Encyclopedia</h1>
-          <div className="header-actions">
-            <div className="search-bar">
-              <Search size={18} />
-              <input 
-                type="text" 
-                placeholder="Search species, habitat, range..." 
-                value={searchQuery}
-                onChange={(e) => setSearchQuery(e.target.value)}
-              />
-            </div>
+    <div 
+      className={`minimal-explorer-page ${isThreadActive ? 'thread-active' : 'centered-home'}`}
+      onDrop={handleDrop}
+      onDragOver={handleDragOver}
+    >
+      {/* Top Header when in conversation */}
+      {isThreadActive && (
+        <header className="minimal-header">
+          <div className="header-brand">
+            <span className="brand-dot"></span>
+            <span className="brand-text">Avian AI</span>
           </div>
-        </div>
-        <p className="view-subtitle">Browse taxonomy, habitats, and listen to vocalization recordings of the 30 supported species.</p>
-      </header>
+          <button className="minimal-reset-btn" onClick={handleClearChat} title="Reset Conversation">
+            <RotateCcw size={13} />
+            <span>New Search</span>
+          </button>
+        </header>
+      )}
 
-      <div className="explorer-layout-grid">
-        {/* Left Side: Scrollable Species List */}
-        <aside className="species-list-panel card">
-          <div className="panel-header-mini">
-            <span>Supported Species ({filteredKeys.length})</span>
-          </div>
-          <div className="species-items-container dark-scrollbar">
-            {filteredKeys.map((code) => {
-              const details = speciesDict[code];
-              const isSelected = selectedSpecies?.code === code;
-              return (
-                <button 
-                  key={code}
-                  className={`species-item-row ${isSelected ? 'active' : ''}`}
-                  onClick={() => handleSelectSpecies(code)}
-                >
-                  <div className="avatar-icon">🕊️</div>
-                  <div className="row-meta">
-                    <span className="row-common">{details.common_name}</span>
-                    <span className="row-scientific">{details.scientific_name}</span>
-                  </div>
-                  <ChevronRight size={16} className="arrow" />
-                </button>
-              );
-            })}
-            {filteredKeys.length === 0 && (
-              <div className="empty-search">
-                <HelpCircle size={24} />
-                <span>No species match your search</span>
-              </div>
-            )}
-          </div>
-        </aside>
-
-        {/* Right Side: Detailed Encyclopedia Card */}
-        <main className="species-details-panel">
-          {loadingDetails ? (
-            <div className="details-card card centered">
-              <div className="spinner"></div>
-              <h3>Loading species profile...</h3>
-            </div>
-          ) : selectedSpecies ? (
-            <div className="details-card card">
-              <div className="details-header">
-                <div className="avatar-large">
-                  <img src="/logo_blue.png" alt="Bird Profile" style={{ width: '48px', height: '48px', objectFit: 'contain' }} />
-                </div>
-                <div className="header-title-meta">
-                  <h2 className="species-title">{selectedSpecies.common_name}</h2>
-                  <span className="species-scientific-italic">{selectedSpecies.scientific_name}</span>
-                  <div className="tags-row">
-                    <span className="status-pill">{selectedSpecies.conservation_status}</span>
-                    <span className="diet-pill">{selectedSpecies.diet}</span>
-                  </div>
-                </div>
-              </div>
-
-              <div className="details-body">
-                {/* Description */}
-                <div className="details-section">
-                  <h3 className="section-label"><BookOpen size={16} /> Description</h3>
-                  <p className="section-text">{selectedSpecies.description}</p>
-                </div>
-
-                {/* Where they are found / Range */}
-                <div className="details-section">
-                  <h3 className="section-label"><MapPin size={16} /> Habitat & Range</h3>
-                  <p className="section-text">
-                    <strong>Preferred Habitat:</strong> {selectedSpecies.habitat}
-                  </p>
-                  <p className="section-text">
-                    <strong>Geographic Distribution:</strong> {selectedSpecies.region}
-                  </p>
-                </div>
-
-                {/* Audio reference player with CSS visualizer */}
-                <div className="details-section audio-reference">
-                  <h3 className="section-label"><Activity size={16} /> Reference Vocalization</h3>
-                  <div className="ref-audio-box">
-                    <div className="audio-details-row">
-                      <Volume2 size={16} color="var(--primary)" />
-                      <span>{selectedSpecies.common_name} call pattern</span>
-                      {isPlaying && (
-                        <div className="pulsing-bars">
-                          <div className="bar"></div>
-                          <div className="bar"></div>
-                          <div className="bar"></div>
-                          <div className="bar"></div>
-                          <div className="bar"></div>
-                        </div>
-                      )}
-                    </div>
-                    <audio 
-                      ref={audioRef}
-                      src={`${api.defaults.baseURL}/static/prototypes/${selectedSpecies.code}.wav`}
-                      onEnded={() => setIsPlaying(false)}
-                      onError={() => console.error("Reference audio failed to load")}
-                    />
-                    <button className="play-ref-btn" onClick={togglePlay}>
-                      {isPlaying ? <Pause size={14} fill="currentColor" /> : <Play size={14} fill="currentColor" />}
-                      <span>{isPlaying ? 'Pause' : 'Listen to Call'}</span>
-                    </button>
-                  </div>
-                </div>
-
-                {/* Sighting Map inside details card */}
-                {selectedSpecies.sightings && selectedSpecies.sightings.length > 0 && (
-                  <div className="details-section map-section">
-                    <h3 className="section-label"><MapPin size={16} /> Global Sightings (Metadata)</h3>
-                    <div className="mini-map-container">
-                      <MapContainer 
-                        center={[selectedSpecies.sightings[0].lat, selectedSpecies.sightings[0].lng]} 
-                        zoom={2} 
-                        scrollWheelZoom={false} 
-                        style={{ height: '240px', width: '100%', borderRadius: '12px' }}
-                      >
-                        <TileLayer
-                          attribution='&copy; <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a> contributors'
-                          url="https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png"
-                        />
-                        {selectedSpecies.sightings.map((sighting, idx) => (
-                          <Marker key={idx} position={[sighting.lat, sighting.lng]}>
-                            <Popup>
-                              <strong>{selectedSpecies.common_name}</strong> <br />
-                              Spotted by: {sighting.author} <br />
-                              Type: {sighting.type}
-                            </Popup>
-                          </Marker>
-                        ))}
-                      </MapContainer>
-                    </div>
-                  </div>
-                )}
-
-              </div>
-            </div>
-          ) : (
-            <div className="empty-details card centered">
-              <BookOpen size={48} className="empty-icon" />
-              <h3>Select a species</h3>
-              <p>Choose a bird from the left list to view detailed descriptions, call samples, and distribution range.</p>
+      {/* Main Content Area */}
+      {!isThreadActive ? (
+        /* Pure Minimalist Home */
+        <div className="hero-centered-container">
+          <h1 className="pure-heading">What would you like to know about birds?</h1>
+          
+          {/* Image preview on home screen */}
+          {imagePreview && (
+            <div className="hero-image-preview">
+              <img src={imagePreview} alt="Selected bird" className="preview-thumb" />
+              <button className="remove-image-btn" onClick={clearImage} title="Remove image">
+                <X size={14} />
+              </button>
             </div>
           )}
-        </main>
-      </div>
+
+          <form 
+            onSubmit={(e) => { e.preventDefault(); handleSendMessage(); }} 
+            className="hero-search-bar"
+          >
+            {/* Hidden file input */}
+            <input
+              ref={fileInputRef}
+              type="file"
+              accept="image/*"
+              style={{ display: 'none' }}
+              onChange={handleImageSelect}
+              id="hero-image-upload"
+            />
+            {/* Image upload button */}
+            <button
+              type="button"
+              className={`image-upload-btn ${imagePreview ? 'has-image' : ''}`}
+              onClick={() => fileInputRef.current?.click()}
+              title="Upload or paste image (Ctrl+V)"
+            >
+              <ImagePlus size={18} />
+            </button>
+
+            <input
+              type="text"
+              className="hero-input"
+              placeholder={placeholderText || "Ask anything about any bird..."}
+              value={input}
+              onChange={(e) => setInput(e.target.value)}
+              onPaste={handlePasteEvent}
+              autoFocus
+            />
+            <button 
+              type="submit" 
+              className={`hero-send-btn ${(input.trim() || imagePreview) ? 'active' : ''}`}
+              disabled={!input.trim() && !imagePreview}
+            >
+              <ArrowUp size={18} />
+            </button>
+          </form>
+          <p className="hero-image-hint">📷 Upload or paste (Ctrl+V) a bird photo to identify it</p>
+        </div>
+      ) : (
+        /* Active Conversation View */
+        <div className="active-thread-container">
+          <div className="thread-scroll-area">
+            {messages.map((msg, index) => (
+              <div key={index} className={`msg-row ${msg.role === 'user' ? 'user-msg' : 'ai-msg'}`}>
+                {msg.role === 'user' ? (
+                  <div className="user-bubble">
+                    {/* Show image thumbnail if the user sent one */}
+                    {msg.imagePreview && (
+                      <div className="user-bubble-image">
+                        <img src={msg.imagePreview} alt="Uploaded bird" className="bubble-thumb" />
+                      </div>
+                    )}
+                    {msg.content}
+                  </div>
+                ) : (
+                  <div className="ai-content-box">
+                    <div className="ai-text-stream">
+                      {msg.content.split('\n').map((para, pIdx) => (
+                        <p key={pIdx}>{para}</p>
+                      ))}
+                    </div>
+
+                    {/* Species Metadata Card */}
+                    {msg.species_meta && (
+                      <div className="minimal-species-box">
+                        <div className="box-header">
+                          <span className="common-title">{msg.species_meta.common_name}</span>
+                          <span className="sci-title">({msg.species_meta.scientific_name})</span>
+                          {msg.species_meta.conservation_status && (
+                            <span className="status-pill">{msg.species_meta.conservation_status}</span>
+                          )}
+                        </div>
+
+                        {msg.species_meta.habitat && (
+                          <div className="box-meta-row">
+                            <span className="label">Habitat:</span>
+                            <span className="val">{msg.species_meta.habitat}</span>
+                          </div>
+                        )}
+
+                        {msg.species_meta.fun_fact && (
+                          <div className="box-meta-row trivia">
+                            <span className="label">Note:</span>
+                            <span className="val">{msg.species_meta.fun_fact}</span>
+                          </div>
+                        )}
+
+                        {/* Live Sightings Map */}
+                        {msg.species_meta.sightings && msg.species_meta.sightings.length > 0 && (
+                          <div className="minimal-map-wrap">
+                            <div className="map-caption-small">
+                              <MapPin size={11} />
+                              <span>Recent Sightings (eBird)</span>
+                            </div>
+                            <div className="leaflet-shell">
+                              <MapContainer 
+                                center={[msg.species_meta.sightings[0].lat, msg.species_meta.sightings[0].lng]} 
+                                zoom={2} 
+                                scrollWheelZoom={false} 
+                                style={{ height: '160px', width: '100%', borderRadius: '6px' }}
+                              >
+                                <TileLayer
+                                  attribution='&copy; OpenStreetMap'
+                                  url="https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png"
+                                />
+                                {msg.species_meta.sightings.map((s, sIdx) => (
+                                  <Marker key={sIdx} position={[s.lat, s.lng]}>
+                                    <Popup>
+                                      <strong>{msg.species_meta.common_name}</strong> <br />
+                                      {s.author} ({s.date})
+                                    </Popup>
+                                  </Marker>
+                                ))}
+                              </MapContainer>
+                            </div>
+                          </div>
+                        )}
+                      </div>
+                    )}
+
+                    {/* Follow-up Prompts */}
+                    {msg.suggested_prompts && msg.suggested_prompts.length > 0 && (
+                      <div className="minimal-chips-row">
+                        {msg.suggested_prompts.map((prompt, prIdx) => (
+                          <button 
+                            key={prIdx} 
+                            className="minimal-chip-btn"
+                            onClick={() => handleSendMessage(prompt)}
+                          >
+                            {prompt}
+                          </button>
+                        ))}
+                      </div>
+                    )}
+                  </div>
+                )}
+              </div>
+            ))}
+
+            {/* Loading Indicator */}
+            {loading && (
+              <div className="msg-row ai-msg">
+                <div className="pulse-dots-loader">
+                  <span className="dot"></span>
+                  <span className="dot"></span>
+                  <span className="dot"></span>
+                </div>
+              </div>
+            )}
+            <div ref={messagesEndRef} />
+          </div>
+
+          {/* Fixed Bottom Input in Conversation */}
+          <footer className="thread-footer">
+            {/* Image preview strip above input */}
+            {imagePreview && (
+              <div className="thread-image-preview">
+                <img src={imagePreview} alt="Selected bird" className="preview-thumb" />
+                <button className="remove-image-btn" onClick={clearImage} title="Remove image">
+                  <X size={12} />
+                </button>
+              </div>
+            )}
+            <form 
+              onSubmit={(e) => { e.preventDefault(); handleSendMessage(); }} 
+              className="thread-input-bar"
+            >
+              {/* Hidden file input */}
+              <input
+                ref={fileInputRef}
+                type="file"
+                accept="image/*"
+                style={{ display: 'none' }}
+                onChange={handleImageSelect}
+                id="thread-image-upload"
+              />
+              {/* Image upload button */}
+              <button
+                type="button"
+                className={`image-upload-btn ${imagePreview ? 'has-image' : ''}`}
+                onClick={() => fileInputRef.current?.click()}
+                title="Upload or paste image (Ctrl+V)"
+                disabled={loading}
+              >
+                <ImagePlus size={16} />
+              </button>
+
+              <input
+                type="text"
+                className="thread-input"
+                placeholder={imagePreview ? "Ask about this bird..." : (placeholderText || "Ask a follow-up or paste an image...")}
+                value={input}
+                onChange={(e) => setInput(e.target.value)}
+                onPaste={handlePasteEvent}
+                disabled={loading}
+              />
+              <button 
+                type="submit" 
+                className={`thread-send-btn ${(input.trim() || imagePreview) ? 'active' : ''}`}
+                disabled={(!input.trim() && !imagePreview) || loading}
+              >
+                <ArrowUp size={16} />
+              </button>
+            </form>
+          </footer>
+        </div>
+      )}
     </div>
   );
 };

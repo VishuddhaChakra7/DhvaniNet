@@ -9,3 +9,4 @@ numpy
 werkzeug
 python-dotenv
 supabase
+google-generativeai
