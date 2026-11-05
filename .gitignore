@@ -1,14 +1,37 @@
-*.pth
+# Python
 __pycache__/
+*.py[cod]
 *.pyc
-*.pyo
+*$py.class
+*.so
+.Python
+env/
+venv/
+ENV/
+env.bak/
+venv.bak/
+
+# Environment Variables
 .env
 .env.local
 .env.*
 
-# Local AI context / planning docs — not part of the codebase
+# Models & Large Datasets
+*.pth
+dataset/*.pth
+
+# Frontend / Node
+node_modules/
+dist/
+dist-ssr/
+*.local
+
+# AI Context / Planning docs
 PROJECT_CONTEXT.md
 task.md
 DhvaniNet_Ideas.md
-dataset/*.pth
-EXPLORER_ROADMAP.md
+
+# OS & Logs
+*.log
+.DS_Store
+Thumbs.db

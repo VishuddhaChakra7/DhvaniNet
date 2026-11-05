@@ -1,0 +1,10 @@
+{
+  "num_classes": 50,
+  "embedding_dim": 768,
+  "prototype_type": "one_mean_prototype_per_species",
+  "cnn_temperature": 0.8478260869565217,
+  "prototype_temperature": 0.1,
+  "cnn_weight": 0.9,
+  "prototype_weight": 0.09999999999999998,
+  "checkpoint": "convnext_bird_model_50birds_best.pth"
+}

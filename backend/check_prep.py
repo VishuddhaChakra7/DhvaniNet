@@ -7,8 +7,8 @@ import json
 from utils.cnn_predict import load_cnn_model, predict_cnn
 
 device = torch.device("cpu")
-MODEL_PATH = "model/convnext_bird_model.pth"
-LABEL_MAP_PATH = "model/label_map.json"
+MODEL_PATH = "model/convnext_bird_model_50birds_best.pth"
+LABEL_MAP_PATH = "model/label_map_v2.json"
 FILE_PATH = r"D:\FY_Project\DhvaniNet\dataset\birdclef_Conv_30birds\audio\carcha1\XC194472.ogg"
 
 with open(LABEL_MAP_PATH, "r") as f:
