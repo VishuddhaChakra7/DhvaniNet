@@ -607,25 +607,42 @@ def get_species_image():
 # Curated regional hotspot fallback registry for offline / unauthenticated states
 CURATED_HOTSPOTS = [
     # Bangalore / Karnataka
-    {"locId": "L1956551", "locName": "Lalbagh Botanical Garden", "lat": 12.9507, "lng": 77.5847, "numSpeciesAllTime": 184, "latestObsDt": "2026-11-20", "city": "Bangalore"},
-    {"locId": "L1968234", "locName": "Cubbon Park", "lat": 12.9762, "lng": 77.5929, "numSpeciesAllTime": 128, "latestObsDt": "2026-11-22", "city": "Bangalore"},
-    {"locId": "L4512980", "locName": "Hebbal Lake & Bird Sanctuary", "lat": 13.0425, "lng": 77.5892, "numSpeciesAllTime": 215, "latestObsDt": "2026-11-25", "city": "Bangalore"},
-    {"locId": "L2891045", "locName": "Bannerghatta National Park", "lat": 12.8003, "lng": 77.5772, "numSpeciesAllTime": 162, "latestObsDt": "2026-11-19", "city": "Bangalore"},
-    {"locId": "L3341901", "locName": "Kaikondrahalli Lake", "lat": 12.9125, "lng": 77.6784, "numSpeciesAllTime": 174, "latestObsDt": "2026-11-24", "city": "Bangalore"},
-    {"locId": "L4412098", "locName": "Agara Lake", "lat": 12.9234, "lng": 77.6321, "numSpeciesAllTime": 165, "latestObsDt": "2026-11-23", "city": "Bangalore"},
-    {"locId": "L5012391", "locName": "Jakkur Lake", "lat": 13.0784, "lng": 77.6083, "numSpeciesAllTime": 191, "latestObsDt": "2026-11-24", "city": "Bangalore"},
-    {"locId": "L5891204", "locName": "Ranganathittu Bird Sanctuary", "lat": 12.4244, "lng": 76.6575, "numSpeciesAllTime": 224, "latestObsDt": "2026-11-21", "city": "Mysore"},
+    {"locId": "L2210459", "locName": "Ulsoor Kere", "lat": 12.9818, "lng": 77.6212, "numSpeciesAllTime": 120, "numChecklistsAllTime": 243, "subnational2Name": "Bengaluru Urban, IN-KA", "latestObsDt": "2026-11-26", "city": "Bangalore"},
+    {"locId": "L1956551", "locName": "Lalbagh Botanical Garden", "lat": 12.9507, "lng": 77.5847, "numSpeciesAllTime": 184, "numChecklistsAllTime": 1210, "subnational2Name": "Bengaluru Urban, IN-KA", "latestObsDt": "2026-11-20", "city": "Bangalore"},
+    {"locId": "L1968234", "locName": "Cubbon Park", "lat": 12.9762, "lng": 77.5929, "numSpeciesAllTime": 128, "numChecklistsAllTime": 680, "subnational2Name": "Bengaluru Urban, IN-KA", "latestObsDt": "2026-11-22", "city": "Bangalore"},
+    {"locId": "L4512980", "locName": "Hebbal Lake & Bird Sanctuary", "lat": 13.0425, "lng": 77.5892, "numSpeciesAllTime": 215, "numChecklistsAllTime": 940, "subnational2Name": "Bengaluru Urban, IN-KA", "latestObsDt": "2026-11-25", "city": "Bangalore"},
+    {"locId": "L2891045", "locName": "Bannerghatta National Park", "lat": 12.8003, "lng": 77.5772, "numSpeciesAllTime": 162, "numChecklistsAllTime": 540, "subnational2Name": "Bengaluru Urban, IN-KA", "latestObsDt": "2026-11-19", "city": "Bangalore"},
+    {"locId": "L3341901", "locName": "Kaikondrahalli Lake", "lat": 12.9125, "lng": 77.6784, "numSpeciesAllTime": 174, "numChecklistsAllTime": 820, "subnational2Name": "Bengaluru Urban, IN-KA", "latestObsDt": "2026-11-24", "city": "Bangalore"},
+    {"locId": "L4412098", "locName": "Agara Lake", "lat": 12.9234, "lng": 77.6321, "numSpeciesAllTime": 165, "numChecklistsAllTime": 710, "subnational2Name": "Bengaluru Urban, IN-KA", "latestObsDt": "2026-11-23", "city": "Bangalore"},
+    {"locId": "L5012391", "locName": "Jakkur Lake", "lat": 13.0784, "lng": 77.6083, "numSpeciesAllTime": 191, "numChecklistsAllTime": 780, "subnational2Name": "Bengaluru Urban, IN-KA", "latestObsDt": "2026-11-24", "city": "Bangalore"},
+    {"locId": "L5891204", "locName": "Ranganathittu Bird Sanctuary", "lat": 12.4244, "lng": 76.6575, "numSpeciesAllTime": 224, "numChecklistsAllTime": 890, "subnational2Name": "Mandya, IN-KA", "latestObsDt": "2026-11-21", "city": "Mysore"},
 
     # Delhi / NCR
-    {"locId": "L1491023", "locName": "Okhla Bird Sanctuary", "lat": 28.5584, "lng": 77.3094, "numSpeciesAllTime": 320, "latestObsDt": "2026-11-22", "city": "Delhi"},
-    {"locId": "L1492044", "locName": "Sultanpur National Park", "lat": 28.4622, "lng": 76.8925, "numSpeciesAllTime": 290, "latestObsDt": "2026-11-20", "city": "Delhi"},
-    {"locId": "L1501200", "locName": "Asola Bhatti Wildlife Sanctuary", "lat": 28.4720, "lng": 77.2410, "numSpeciesAllTime": 195, "latestObsDt": "2026-11-21", "city": "Delhi"},
+    {"locId": "L1491023", "locName": "Okhla Bird Sanctuary", "lat": 28.5584, "lng": 77.3094, "numSpeciesAllTime": 320, "numChecklistsAllTime": 1420, "subnational2Name": "Gautam Buddha Nagar, IN-UP", "latestObsDt": "2026-11-22", "city": "Delhi"},
+    {"locId": "L1492044", "locName": "Sultanpur National Park", "lat": 28.4622, "lng": 76.8925, "numSpeciesAllTime": 290, "numChecklistsAllTime": 1180, "subnational2Name": "Gurugram, IN-HR", "latestObsDt": "2026-11-20", "city": "Delhi"},
+    {"locId": "L1501200", "locName": "Asola Bhatti Wildlife Sanctuary", "lat": 28.4720, "lng": 77.2410, "numSpeciesAllTime": 195, "numChecklistsAllTime": 620, "subnational2Name": "South Delhi, IN-DL", "latestObsDt": "2026-11-21", "city": "Delhi"},
 
     # North America / Global
-    {"locId": "L109144", "locName": "Central Park - The Ramble", "lat": 40.7812, "lng": -73.9665, "numSpeciesAllTime": 285, "latestObsDt": "2026-11-24", "city": "New York"},
-    {"locId": "L120912", "locName": "Jamaica Bay Wildlife Refuge", "lat": 40.6174, "lng": -73.8242, "numSpeciesAllTime": 332, "latestObsDt": "2026-11-23", "city": "New York"},
-    {"locId": "L289100", "locName": "Forest Park, Portland", "lat": 45.5428, "lng": -122.7420, "numSpeciesAllTime": 154, "latestObsDt": "2026-11-21", "city": "Portland"},
+    {"locId": "L109144", "locName": "Central Park - The Ramble", "lat": 40.7812, "lng": -73.9665, "numSpeciesAllTime": 285, "numChecklistsAllTime": 2450, "subnational2Name": "New York County, US-NY", "latestObsDt": "2026-11-24", "city": "New York"},
+    {"locId": "L120912", "locName": "Jamaica Bay Wildlife Refuge", "lat": 40.6174, "lng": -73.8242, "numSpeciesAllTime": 332, "numChecklistsAllTime": 3100, "subnational2Name": "Queens County, US-NY", "latestObsDt": "2026-11-23", "city": "New York"},
+    {"locId": "L289100", "locName": "Forest Park, Portland", "lat": 45.5428, "lng": -122.7420, "numSpeciesAllTime": 154, "numChecklistsAllTime": 920, "subnational2Name": "Multnomah County, US-OR", "latestObsDt": "2026-11-21", "city": "Portland"},
 ]
+
+# Load comprehensive regional hotspots database from file if available
+ALL_REGIONAL_HOTSPOTS = list(CURATED_HOTSPOTS)
+bangalore_db_path = os.path.join(BASE_DIR, "data", "ebird_hotspots_bangalore.json")
+if os.path.exists(bangalore_db_path):
+    try:
+        with open(bangalore_db_path, "r", encoding="utf-8") as bf:
+            b_list = json.load(bf)
+            existing_loc_ids = {h["locId"] for h in ALL_REGIONAL_HOTSPOTS}
+            for b_spot in b_list:
+                if b_spot.get("locId") not in existing_loc_ids:
+                    ALL_REGIONAL_HOTSPOTS.append(b_spot)
+                    existing_loc_ids.add(b_spot.get("locId"))
+        print(f"Loaded {len(ALL_REGIONAL_HOTSPOTS)} total regional hotspots into memory.")
+    except Exception as b_load_err:
+        print(f"Error loading regional hotspots json: {b_load_err}")
 
 @app.route('/api/map/hotspots', methods=['GET'])
 def get_map_hotspots():
@@ -636,7 +653,7 @@ def get_map_hotspots():
     try:
         lat = float(request.args.get("lat", "12.9716"))
         lng = float(request.args.get("lng", "77.5946"))
-        dist = min(int(request.args.get("dist", 50)), 50)
+        dist = min(int(request.args.get("dist", 50)), 100)
         back = min(int(request.args.get("back", 14)), 30)
 
         ebird_api_key = os.environ.get("EBIRD_API_KEY")
@@ -660,9 +677,11 @@ def get_map_hotspots():
                         hotspots.append({
                             "locId": h.get("locId"),
                             "locName": h.get("locName", "Birding Hotspot"),
+                            "subnational2Name": h.get("subnational2Name", "Bengaluru Urban, IN-KA"),
                             "lat": float(h.get("lat")),
                             "lng": float(h.get("lng")),
                             "numSpeciesAllTime": h.get("numSpeciesAllTime", 50),
+                            "numChecklistsAllTime": h.get("numChecklistsAllTime", 120),
                             "latestObsDt": h.get("latestObsDt", "Recent"),
                             "source": "ebird_live"
                         })
@@ -670,9 +689,9 @@ def get_map_hotspots():
             except Exception as ebird_err:
                 print(f"eBird hotspot query error: {ebird_err}")
 
-        # 2. Filter from curated registry within radius if eBird returns empty / no key
+        # 2. Filter from regional database within radius if eBird returns empty / no key
         if not hotspots:
-            for ch in CURATED_HOTSPOTS:
+            for ch in ALL_REGIONAL_HOTSPOTS:
                 # Calculate distance using Haversine formula
                 R = 6371.0
                 phi1 = math.radians(lat)
@@ -682,16 +701,18 @@ def get_map_hotspots():
                 a = math.sin(dphi/2.0)**2 + math.cos(phi1)*math.cos(phi2)*math.sin(dlambda/2.0)**2
                 c = 2 * math.atan2(math.sqrt(a), math.sqrt(1-a))
                 km_dist = R * c
-                if km_dist <= dist * 1.5:  # Slightly generous radius for regional coverage
+                if km_dist <= dist * 1.5:  # Generous radius for regional coverage
                     hotspots.append({
                         "locId": ch["locId"],
                         "locName": ch["locName"],
+                        "subnational2Name": ch.get("subnational2Name", "Bengaluru Urban, IN-KA"),
                         "lat": ch["lat"],
                         "lng": ch["lng"],
-                        "numSpeciesAllTime": ch["numSpeciesAllTime"],
-                        "latestObsDt": ch["latestObsDt"],
+                        "numSpeciesAllTime": ch.get("numSpeciesAllTime", 50),
+                        "numChecklistsAllTime": ch.get("numChecklistsAllTime", int(ch.get("numSpeciesAllTime", 50) * 2.2)),
+                        "latestObsDt": ch.get("latestObsDt", "Recent"),
                         "distance_km": round(km_dist, 1),
-                        "source": "curated_registry"
+                        "source": "regional_database"
                     })
 
         return jsonify({
@@ -740,7 +761,7 @@ def get_hotspot_sightings(loc_id):
 
         # 2. If eBird is unavailable, query GBIF occurrences around hotspot coordinates
         if not species_list:
-            hotspot_info = next((h for h in CURATED_HOTSPOTS if h["locId"] == loc_id), None)
+            hotspot_info = next((h for h in ALL_REGIONAL_HOTSPOTS if h["locId"] == loc_id), None)
             if hotspot_info:
                 h_lat = hotspot_info["lat"]
                 h_lng = hotspot_info["lng"]
@@ -788,13 +809,19 @@ def get_hotspot_sightings(loc_id):
                     print(f"GBIF hotspot query error: {gbif_err}")
 
         # Find hotspot metadata
-        matched_hotspot = next((h for h in CURATED_HOTSPOTS if h["locId"] == loc_id), None)
+        matched_hotspot = next((h for h in ALL_REGIONAL_HOTSPOTS if h["locId"] == loc_id), None)
         hotspot_name = matched_hotspot["locName"] if matched_hotspot else (species_list[0]["locName"] if species_list else "Hotspot")
+        subnat = matched_hotspot.get("subnational2Name", "Bengaluru Urban, IN-KA") if matched_hotspot else "Bengaluru Urban, IN-KA"
+        species_count = matched_hotspot.get("numSpeciesAllTime", len(species_list)) if matched_hotspot else len(species_list)
+        checklists_count = matched_hotspot.get("numChecklistsAllTime", int(species_count * 2.2)) if matched_hotspot else 240
 
         return jsonify({
             "success": True,
             "locId": loc_id,
             "locName": hotspot_name,
+            "subnational2Name": subnat,
+            "numSpeciesAllTime": species_count,
+            "numChecklistsAllTime": checklists_count,
             "total_species_recorded": len(species_list),
             "species": species_list
         })

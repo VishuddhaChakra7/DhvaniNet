@@ -1,0 +1,246 @@
+/* HotspotPopupCard.css - Matches eBird Hotspot Card UI */
+
+.hotspot-popup-card-anchor {
+  position: absolute;
+  top: 50%;
+  left: 50%;
+  transform: translate(-50%, -50%);
+  z-index: 120;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  pointer-events: auto;
+  animation: hotspotFadeIn 0.22s cubic-bezier(0.16, 1, 0.3, 1) forwards;
+}
+
+@keyframes hotspotFadeIn {
+  from {
+    opacity: 0;
+    transform: translate(-50%, -46%) scale(0.96);
+  }
+  to {
+    opacity: 1;
+    transform: translate(-50%, -50%) scale(1);
+  }
+}
+
+.hotspot-popup-card {
+  background: #ffffff;
+  border-radius: 12px;
+  width: 320px;
+  max-width: 90vw;
+  box-shadow: 0 16px 38px -4px rgba(15, 23, 42, 0.28), 0 0 0 1px rgba(15, 23, 42, 0.08);
+  padding: 22px 20px 18px;
+  position: relative;
+  font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
+  color: #1e293b;
+}
+
+/* Close Button */
+.hotspot-popup-close-btn {
+  position: absolute;
+  top: 14px;
+  right: 14px;
+  background: transparent;
+  border: none;
+  color: #64748b;
+  width: 28px;
+  height: 28px;
+  border-radius: 6px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  cursor: pointer;
+  transition: all 0.15s ease;
+}
+
+.hotspot-popup-close-btn:hover {
+  background: #f1f5f9;
+  color: #0f172a;
+}
+
+/* Header */
+.hotspot-popup-header {
+  margin-bottom: 12px;
+  padding-right: 28px;
+}
+
+.hotspot-title-box {
+  display: inline-block;
+  margin-bottom: 4px;
+}
+
+.hotspot-popup-title {
+  margin: 0;
+  font-size: 1.35rem;
+  font-weight: 700;
+  color: #1e3a8a; /* eBird deep blue header */
+  line-height: 1.25;
+  letter-spacing: -0.3px;
+  cursor: pointer;
+}
+
+.hotspot-popup-title:hover {
+  text-decoration: underline;
+}
+
+.hotspot-popup-subtitle {
+  margin: 0;
+  font-size: 0.875rem;
+  color: #475569;
+  font-weight: 500;
+}
+
+/* Timeframe Tag */
+.hotspot-timeframe-tag {
+  background: #f8fafc;
+  border: 1px solid #e2e8f0;
+  padding: 6px 10px;
+  border-radius: 6px;
+  font-size: 0.8125rem;
+  color: #334155;
+  font-weight: 500;
+  margin-bottom: 16px;
+}
+
+/* Stats Row */
+.hotspot-stats-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-around;
+  margin-bottom: 16px;
+  padding: 6px 0;
+  border-bottom: 1px solid #f1f5f9;
+}
+
+.hotspot-stat-box {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  cursor: pointer;
+  transition: transform 0.15s ease;
+}
+
+.hotspot-stat-box:hover {
+  transform: translateY(-1px);
+}
+
+.stat-value-group {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+
+.stat-icon-wrapper {
+  display: flex;
+  align-items: center;
+}
+
+.stat-icon-wrapper.text-slate {
+  color: #475569;
+}
+
+.stat-number {
+  font-size: 1.85rem;
+  font-weight: 800;
+  line-height: 1;
+}
+
+.stat-number.text-slate {
+  color: #334155;
+}
+
+.stat-label {
+  font-size: 0.8125rem;
+  font-weight: 600;
+  color: #64748b;
+  margin-top: 5px;
+  text-transform: capitalize;
+}
+
+/* Secondary Links */
+.hotspot-links-row {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 10px;
+  margin-bottom: 18px;
+}
+
+.hotspot-sublink {
+  font-size: 0.8125rem;
+  color: #2563eb;
+  text-decoration: none;
+  font-weight: 500;
+  display: flex;
+  align-items: center;
+  gap: 4px;
+  transition: color 0.15s ease;
+}
+
+.hotspot-sublink:hover {
+  color: #1d4ed8;
+  text-decoration: underline;
+}
+
+.directions-link {
+  color: #0284c7;
+}
+
+.sublink-divider {
+  color: #cbd5e1;
+  font-size: 0.8125rem;
+}
+
+/* Action Buttons */
+.hotspot-actions-row {
+  display: flex;
+  gap: 10px;
+}
+
+.btn-submit-data {
+  flex: 1;
+  padding: 9px 12px;
+  border: 1px solid #cbd5e1;
+  background: #ffffff;
+  color: #334155;
+  border-radius: 6px;
+  font-size: 0.875rem;
+  font-weight: 600;
+  text-align: center;
+  text-decoration: none;
+  cursor: pointer;
+  transition: all 0.15s ease;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+
+.btn-submit-data:hover {
+  background: #f8fafc;
+  border-color: #94a3b8;
+  color: #0f172a;
+}
+
+.btn-view-details {
+  flex: 1.15;
+  padding: 9px 14px;
+  border: none;
+  background: #3b6e8c; /* Matches eBird primary teal-blue button in Image 2 */
+  color: #ffffff;
+  border-radius: 6px;
+  font-size: 0.875rem;
+  font-weight: 600;
+  text-align: center;
+  cursor: pointer;
+  transition: all 0.15s ease;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  box-shadow: 0 2px 6px rgba(59, 110, 140, 0.25);
+}
+
+.btn-view-details:hover {
+  background: #2b5670;
+  box-shadow: 0 4px 10px rgba(59, 110, 140, 0.35);
+}
