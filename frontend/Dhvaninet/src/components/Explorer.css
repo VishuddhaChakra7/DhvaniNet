@@ -212,6 +212,58 @@
   margin-bottom: 0;
 }
 
+.ai-text-stream h1,
+.ai-text-stream h2,
+.ai-text-stream h3,
+.ai-text-stream h4 {
+  color: var(--text-main);
+  font-weight: 600;
+  margin: 14px 0 6px 0;
+  line-height: 1.35;
+}
+
+.ai-text-stream h1 { font-size: 1.15rem; }
+.ai-text-stream h2 { font-size: 1.05rem; }
+.ai-text-stream h3 { font-size: 0.98rem; color: #10a37f; }
+
+.ai-text-stream ul {
+  list-style-type: disc;
+  margin: 8px 0 14px 22px;
+  padding: 0;
+}
+
+.ai-text-stream ol {
+  list-style-type: decimal;
+  margin: 8px 0 14px 22px;
+  padding: 0;
+}
+
+.ai-text-stream li {
+  margin-bottom: 6px;
+  line-height: 1.6;
+  color: var(--text-main);
+}
+
+.ai-text-stream strong {
+  font-weight: 700;
+  color: #0f172a;
+}
+
+.ai-text-stream em {
+  font-style: italic;
+  color: #475569;
+}
+
+.ai-text-stream code {
+  background: #f1f5f9;
+  color: #0f172a;
+  border: 1px solid #e2e8f0;
+  padding: 2px 6px;
+  border-radius: 4px;
+  font-size: 0.82rem;
+  font-family: monospace;
+}
+
 /* Minimal Species Box */
 .minimal-species-box {
   background: var(--bg-secondary);

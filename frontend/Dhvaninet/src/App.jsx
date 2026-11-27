@@ -14,6 +14,19 @@ import { AuthProvider, useAuth } from "./context/AuthContext";
 import { predictBirdSound, getHistory } from "./services/api";
 import "./App.css";
 
+const MapViewWrapper = ({ topPrediction }) => {
+  const location = useLocation();
+  const passedSpecies = location.state?.species || topPrediction;
+
+  return (
+    <div className="map-view-page">
+      <div className="fullscreen-map">
+        <MapView species={passedSpecies} standalone={true} />
+      </div>
+    </div>
+  );
+};
+
 const ProtectedRoute = ({ children }) => {
   const { user, loading } = useAuth();
   if (loading) {
@@ -177,15 +190,7 @@ function AppContent() {
               } />
               <Route path="/map" element={
                 <ProtectedRoute>
-                  <div className="map-view-page">
-                     <header className="page-header">
-                      <h1 className="page-title">Global Avian Map</h1>
-                      <p className="page-desc">Explore bird sightings and migration patterns worldwide.</p>
-                    </header>
-                    <div className="fullscreen-map card">
-                      <MapView species={predictions?.top_prediction} />
-                    </div>
-                  </div>
+                  <MapViewWrapper topPrediction={predictions?.top_prediction} />
                 </ProtectedRoute>
               } />
               <Route path="/explorer" element={

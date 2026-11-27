@@ -60,6 +60,58 @@ export async function getSpeciesSightings(ebird_code) {
   return { sightings: [] };
 }
 
+export async function getMapSightings(lat, lng, dist = 50, back = 14, species_code = "") {
+  try {
+    const params = { lat, lng, dist, back };
+    if (species_code && species_code !== "all") {
+      params.species_code = species_code;
+    }
+    const response = await api.get('/api/map/sightings', { params });
+    return response.data;
+  } catch (error) {
+    throw new Error(error.response?.data?.detail || "Failed to load map sightings");
+  }
+}
+
+export async function getSpeciesImage(name) {
+  try {
+    const response = await api.get('/api/species/image', { params: { name } });
+    return response.data;
+  } catch (error) {
+    return { name, thumbnail: null };
+  }
+}
+
+export async function getMapHotspots(lat, lng, dist = 50, back = 14) {
+  try {
+    const params = { lat, lng, dist, back };
+    const response = await api.get('/api/map/hotspots', { params });
+    return response.data;
+  } catch (error) {
+    throw new Error(error.response?.data?.detail || "Failed to load hotspots");
+  }
+}
+
+export async function getHotspotSightings(locId, back = 14) {
+  try {
+    const response = await api.get(`/api/hotspot/${locId}/sightings`, { params: { back } });
+    return response.data;
+  } catch (error) {
+    throw new Error(error.response?.data?.detail || "Failed to load hotspot sightings");
+  }
+}
+
+export async function getSpeciesRangeInfo(name, sci_name = "") {
+  try {
+    const params = { name };
+    if (sci_name) params.sci_name = sci_name;
+    const response = await api.get('/api/species/range-info', { params });
+    return response.data;
+  } catch (error) {
+    throw new Error(error.response?.data?.detail || "Failed to load range info");
+  }
+}
+
 export async function getHistory() {
   try {
     const response = await api.get('/history');

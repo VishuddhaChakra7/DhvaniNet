@@ -1,0 +1,464 @@
+.hotspot-modal-backdrop {
+  position: absolute;
+  top: 0;
+  left: 0;
+  right: 0;
+  bottom: 0;
+  background: rgba(15, 23, 42, 0.4);
+  backdrop-filter: blur(4px);
+  -webkit-backdrop-filter: blur(4px);
+  z-index: 1000;
+  display: flex;
+  align-items: center;
+  justify-content: flex-end; /* Drawer slides from the right */
+  animation: fadeIn 0.2s ease-out;
+}
+
+@keyframes fadeIn {
+  from { opacity: 0; }
+  to { opacity: 1; }
+}
+
+.hotspot-drawer-card {
+  width: 90%;
+  max-width: 680px;
+  height: 100%;
+  background: #ffffff;
+  box-shadow: -10px 0 35px rgba(0, 0, 0, 0.25);
+  display: flex;
+  flex-direction: column;
+  overflow: hidden;
+  animation: slideLeft 0.3s cubic-bezier(0.16, 1, 0.3, 1);
+}
+
+@keyframes slideLeft {
+  from { transform: translateX(100%); }
+  to { transform: translateX(0); }
+}
+
+/* Header */
+.hotspot-drawer-header {
+  padding: 20px 24px 16px;
+  background: linear-gradient(135deg, #fffbeb 0%, #fef3c7 100%);
+  border-bottom: 1px solid #fde68a;
+  position: relative;
+}
+
+.hotspot-badge-tag {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  background: #f59e0b;
+  color: #ffffff;
+  padding: 3px 8px;
+  border-radius: 6px;
+  font-size: 0.75rem;
+  font-weight: 700;
+  text-transform: uppercase;
+  letter-spacing: 0.5px;
+}
+
+.flame-icon {
+  fill: #ffffff;
+}
+
+.close-drawer-btn {
+  position: absolute;
+  top: 18px;
+  right: 18px;
+  background: rgba(0, 0, 0, 0.06);
+  border: none;
+  width: 32px;
+  height: 32px;
+  border-radius: 50%;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  color: #475569;
+  cursor: pointer;
+  transition: all 0.15s;
+}
+
+.close-drawer-btn:hover {
+  background: rgba(0, 0, 0, 0.12);
+  color: #0f172a;
+}
+
+.hotspot-title {
+  margin: 10px 0 4px;
+  font-size: 1.35rem;
+  font-weight: 700;
+  color: #1e293b;
+  letter-spacing: -0.01em;
+}
+
+.hotspot-subhead {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  font-size: 0.8125rem;
+  color: #64748b;
+}
+
+.hotspot-meta-item {
+  display: flex;
+  align-items: center;
+  gap: 4px;
+}
+
+.hotspot-meta-item.highlight {
+  color: #d97706;
+  font-weight: 600;
+}
+
+.hotspot-external-link {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  margin-top: 8px;
+  font-size: 0.75rem;
+  font-weight: 600;
+  color: #b45309;
+  text-decoration: none;
+  transition: color 0.15s;
+}
+
+.hotspot-external-link:hover {
+  color: #78350f;
+  text-decoration: underline;
+}
+
+/* Content Body */
+.hotspot-drawer-content {
+  flex: 1;
+  display: flex;
+  overflow: hidden;
+  background: #f8fafc;
+}
+
+/* Checklist Pane */
+.hotspot-checklist-pane {
+  flex: 1;
+  display: flex;
+  flex-direction: column;
+  overflow-y: auto;
+  padding: 16px 20px;
+  transition: all 0.25s ease;
+  border-right: 1px solid #e2e8f0;
+}
+
+.hotspot-checklist-pane.shrink {
+  flex: 0 0 45%;
+}
+
+.checklist-search-box {
+  display: flex;
+  align-items: center;
+  background: #ffffff;
+  border: 1px solid #cbd5e1;
+  border-radius: 8px;
+  padding: 0 10px;
+  position: relative;
+  box-shadow: 0 1px 3px rgba(0, 0, 0, 0.05);
+}
+
+.checklist-search-box input {
+  flex: 1;
+  border: none;
+  padding: 8px 6px;
+  font-size: 0.875rem;
+  outline: none;
+  background: transparent;
+}
+
+.clear-filter-btn {
+  background: none;
+  border: none;
+  color: #94a3b8;
+  cursor: pointer;
+  font-size: 11px;
+}
+
+.checklist-count-label {
+  margin: 12px 0 8px;
+  font-size: 0.75rem;
+  font-weight: 600;
+  color: #64748b;
+  text-transform: uppercase;
+  letter-spacing: 0.5px;
+}
+
+.hotspot-species-list {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  overflow-y: auto;
+}
+
+.hotspot-bird-row {
+  background: #ffffff;
+  border: 1px solid #e2e8f0;
+  border-radius: 8px;
+  padding: 10px 12px;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  cursor: pointer;
+  transition: all 0.15s ease;
+}
+
+.hotspot-bird-row:hover {
+  border-color: #f59e0b;
+  background: #fffbeb;
+  transform: translateY(-1px);
+}
+
+.hotspot-bird-row.active-row {
+  border-color: #f59e0b;
+  background: #fffbeb;
+  box-shadow: 0 0 0 2px rgba(245, 158, 11, 0.25);
+}
+
+.bird-row-info {
+  display: flex;
+  flex-direction: column;
+}
+
+.bird-common-name {
+  font-size: 0.875rem;
+  font-weight: 600;
+  color: #0f172a;
+}
+
+.bird-sci-name {
+  font-size: 0.75rem;
+  font-style: italic;
+  color: #64748b;
+}
+
+.bird-row-right {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+
+.bird-count-badge {
+  font-size: 0.6875rem;
+  background: #f1f5f9;
+  color: #475569;
+  font-weight: 600;
+  padding: 3px 7px;
+  border-radius: 6px;
+}
+
+.row-arrow {
+  color: #94a3b8;
+}
+
+/* Species Detail Pane */
+.species-detail-pane {
+  flex: 0 0 55%;
+  background: #ffffff;
+  display: flex;
+  flex-direction: column;
+  overflow-y: auto;
+  position: relative;
+  animation: fadeIn 0.2s ease-out;
+}
+
+.species-detail-card-inner {
+  padding: 18px;
+  position: relative;
+}
+
+.close-detail-btn {
+  position: absolute;
+  top: 14px;
+  right: 14px;
+  background: rgba(15, 23, 42, 0.6);
+  color: #ffffff;
+  border: none;
+  width: 26px;
+  height: 26px;
+  border-radius: 50%;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  font-size: 11px;
+  cursor: pointer;
+  z-index: 10;
+}
+
+.close-detail-btn:hover {
+  background: rgba(15, 23, 42, 0.85);
+}
+
+.species-photo-container {
+  width: 100%;
+  height: 180px;
+  border-radius: 10px;
+  overflow: hidden;
+  position: relative;
+  background: #0f172a;
+}
+
+.species-detail-photo {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+}
+
+.species-photo-caption {
+  position: absolute;
+  bottom: 8px;
+  left: 8px;
+  background: rgba(15, 23, 42, 0.75);
+  color: #ffffff;
+  font-size: 0.6875rem;
+  padding: 2px 8px;
+  border-radius: 4px;
+  font-weight: 600;
+}
+
+.card-bird-name {
+  margin: 12px 0 2px;
+  font-size: 1.15rem;
+  font-weight: 700;
+  color: #0f172a;
+}
+
+.card-bird-sci {
+  margin: 0;
+  font-size: 0.8125rem;
+  font-style: italic;
+  color: #64748b;
+}
+
+.species-meta-badges {
+  display: flex;
+  gap: 8px;
+  margin: 8px 0 12px;
+}
+
+.meta-badge {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  font-size: 0.75rem;
+  background: #f1f5f9;
+  color: #475569;
+  padding: 3px 8px;
+  border-radius: 6px;
+  font-weight: 500;
+}
+
+.meta-badge.count-badge {
+  background: #ecfdf5;
+  color: #059669;
+  font-weight: 600;
+}
+
+.species-bio-text {
+  font-size: 0.8125rem;
+  line-height: 1.5;
+  color: #334155;
+  margin: 0 0 16px;
+}
+
+.species-card-actions {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+.action-btn-primary {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  background: #f59e0b;
+  color: #ffffff;
+  border: none;
+  padding: 10px 14px;
+  border-radius: 8px;
+  font-size: 0.8125rem;
+  font-weight: 600;
+  cursor: pointer;
+  transition: all 0.15s;
+}
+
+.action-btn-primary:hover {
+  background: #d97706;
+}
+
+.action-btn-primary.range-btn.active-range {
+  background: #0f172a;
+}
+
+.action-btn-secondary {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  background: #f1f5f9;
+  color: #0f172a;
+  border: 1px solid #cbd5e1;
+  padding: 9px 14px;
+  border-radius: 8px;
+  font-size: 0.8125rem;
+  font-weight: 600;
+  cursor: pointer;
+  transition: all 0.15s;
+}
+
+.action-btn-secondary:hover {
+  background: #e2e8f0;
+}
+
+.species-audio-player {
+  width: 100%;
+  height: 34px;
+  margin: 4px 0;
+}
+
+.drawer-loading-state, .drawer-empty-state {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  padding: 40px 20px;
+  color: #64748b;
+  font-size: 0.8125rem;
+  text-align: center;
+}
+
+.drawer-spinner {
+  width: 24px;
+  height: 24px;
+  border: 3px solid #e2e8f0;
+  border-top-color: #f59e0b;
+  border-radius: 50%;
+  animation: spin 0.8s linear infinite;
+  margin-bottom: 12px;
+}
+
+@keyframes spin {
+  from { transform: rotate(0deg); }
+  to { transform: rotate(360deg); }
+}
+
+@media (max-width: 768px) {
+  .hotspot-drawer-card {
+    width: 100%;
+    max-width: 100%;
+  }
+  .hotspot-drawer-content {
+    flex-direction: column;
+  }
+  .hotspot-checklist-pane.shrink {
+    flex: 0 0 50%;
+  }
+  .species-detail-pane {
+    flex: 0 0 50%;
+  }
+}

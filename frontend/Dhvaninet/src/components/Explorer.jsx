@@ -1,4 +1,5 @@
 import React, { useState, useRef, useEffect } from 'react';
+import ReactMarkdown from 'react-markdown';
 import { 
   ArrowUp, 
   RotateCcw, 
@@ -324,10 +325,8 @@ const Explorer = () => {
                   </div>
                 ) : (
                   <div className="ai-content-box">
-                    <div className="ai-text-stream">
-                      {msg.content.split('\n').map((para, pIdx) => (
-                        <p key={pIdx}>{para}</p>
-                      ))}
+                    <div className="ai-text-stream markdown-content">
+                      <ReactMarkdown>{msg.content}</ReactMarkdown>
                     </div>
 
                     {/* Species Metadata Card */}

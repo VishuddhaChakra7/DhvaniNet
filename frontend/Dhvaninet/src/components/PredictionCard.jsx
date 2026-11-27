@@ -1,9 +1,11 @@
 import React, { useRef } from 'react';
-import { ShieldCheck, Info, Play, Pause, Volume2 } from 'lucide-react';
+import { ShieldCheck, Info, Play, Pause, Volume2, MapPin, MessageSquare } from 'lucide-react';
+import { useNavigate } from 'react-router-dom';
 import api from '../services/api';
 import './PredictionCard.css';
 
 const PredictionCard = ({ prediction, prototypeAudio }) => {
+  const navigate = useNavigate();
   const audioRef = useRef(null);
   const [isPlaying, setIsPlaying] = React.useState(false);
 
@@ -21,6 +23,14 @@ const PredictionCard = ({ prediction, prototypeAudio }) => {
       }
       setIsPlaying(!isPlaying);
     }
+  };
+
+  const handleOpenMap = () => {
+    navigate('/map', { state: { species: prediction } });
+  };
+
+  const handleOpenExplorer = () => {
+    navigate('/explorer', { state: { prefilledSpecies: prediction } });
   };
 
   return (
@@ -88,6 +98,54 @@ const PredictionCard = ({ prediction, prototypeAudio }) => {
             </>
           )}
         </div>
+      </div>
+
+      <div className="card-quick-actions" style={{ display: 'flex', gap: '10px', marginTop: '16px' }}>
+        <button 
+          className="action-pill-btn" 
+          onClick={handleOpenMap}
+          style={{
+            flex: 1,
+            display: 'flex',
+            alignItems: 'center',
+            justifyContent: 'center',
+            gap: '8px',
+            padding: '10px 14px',
+            background: 'rgba(16, 163, 127, 0.1)',
+            color: '#10a37f',
+            border: '1px solid rgba(16, 163, 127, 0.25)',
+            borderRadius: '10px',
+            fontWeight: '600',
+            fontSize: '0.8125rem',
+            cursor: 'pointer'
+          }}
+        >
+          <MapPin size={15} />
+          <span>View on Global Map</span>
+        </button>
+
+        <button 
+          className="action-pill-btn" 
+          onClick={handleOpenExplorer}
+          style={{
+            flex: 1,
+            display: 'flex',
+            alignItems: 'center',
+            justifyContent: 'center',
+            gap: '8px',
+            padding: '10px 14px',
+            background: 'rgba(15, 23, 42, 0.05)',
+            color: '#0f172a',
+            border: '1px solid rgba(226, 232, 240, 0.9)',
+            borderRadius: '10px',
+            fontWeight: '600',
+            fontSize: '0.8125rem',
+            cursor: 'pointer'
+          }}
+        >
+          <MessageSquare size={15} />
+          <span>Ask AvianAI</span>
+        </button>
       </div>
     </div>
   );
