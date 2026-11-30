@@ -50,22 +50,38 @@ function AppContent() {
   const { user } = useAuth();
   const [sidebarOpen, setSidebarOpen] = useState(true);
   const [settingsOpen, setSettingsOpen] = useState(false);
-  const [history, setHistory] = useState([]);
+  
+  // Initialize history from localStorage if available
+  const [history, setHistory] = useState(() => {
+    try {
+      const cached = localStorage.getItem('dhvaninet_history');
+      return cached ? JSON.parse(cached) : [];
+    } catch {
+      return [];
+    }
+  });
 
   useEffect(() => {
     if (user) {
       const fetchHistory = async () => {
         try {
           const data = await getHistory();
-          setHistory(data);
+          if (Array.isArray(data) && data.length > 0) {
+            setHistory(prev => {
+              const combined = [...data];
+              const remoteIds = new Set(data.map(d => String(d.id)));
+              prev.forEach(p => {
+                if (!remoteIds.has(String(p.id))) combined.push(p);
+              });
+              try { localStorage.setItem('dhvaninet_history', JSON.stringify(combined.slice(0, 100))); } catch (e) {}
+              return combined;
+            });
+          }
         } catch (err) {
-          console.warn("User history unavailable:", err.message);
-          setHistory([]);
+          console.warn("Remote history unavailable, using local cache:", err.message);
         }
       };
       fetchHistory();
-    } else {
-      setHistory([]);
     }
   }, [user]);
 
@@ -108,10 +124,15 @@ function AppContent() {
         id: Date.now(),
         name: file?.name || "recording.wav",
         bird: response.top_prediction.name,
+        sci_name: response.top_prediction.scientific_name || response.top_prediction.sci_name || "",
         conf: Math.round(response.top_prediction.confidence * 100),
         time: "just now",
       };
-      setHistory((prev) => [newEntry, ...prev.slice(0, 9)]);
+      setHistory((prev) => {
+        const updated = [newEntry, ...prev.filter(p => p.id !== newEntry.id).slice(0, 99)];
+        try { localStorage.setItem('dhvaninet_history', JSON.stringify(updated)); } catch (e) {}
+        return updated;
+      });
     } catch (error) {
       console.error("Prediction failed:", error);
       alert("Prediction failed. Please ensure the backend is running. Details: " + error.message);

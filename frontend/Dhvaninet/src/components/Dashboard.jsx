@@ -773,9 +773,9 @@ const Dashboard = ({ fullPage, history = [] }) => {
               <div className="journal-toolbar-row">
                 <div className="minimal-journal-search-pill">
                   <Search size={16} className="journal-search-icon" />
-                  <input 
-                    type="text" 
-                    placeholder="Search your life list (e.g. Parakeet, Swallow, Myna, Bulbul)..." 
+                  <input
+                    type="text"
+                    placeholder="Search your life list (e.g. Parakeet, Swallow, Myna, Bulbul)..."
                     value={journalQuery}
                     onChange={e => setJournalQuery(e.target.value)}
                     className="minimal-journal-search-input"
@@ -788,8 +788,8 @@ const Dashboard = ({ fullPage, history = [] }) => {
                 <div className="minimal-journal-sort-pill">
                   <Filter size={14} className="sort-icon" />
                   <span className="sort-label">Sort:</span>
-                  <select 
-                    value={journalSortBy} 
+                  <select
+                    value={journalSortBy}
                     onChange={e => setJournalSortBy(e.target.value)}
                     className="journal-sort-select"
                   >
@@ -862,7 +862,7 @@ const Dashboard = ({ fullPage, history = [] }) => {
 
                         {/* Quick Card Action Buttons */}
                         <div className="journal-card-actions">
-                          <button 
+                          <button
                             className="journal-action-btn range-btn"
                             onClick={() => handleViewSpeciesOnMap(bird)}
                             title="Show global range heatmap overlay on Map"
@@ -871,7 +871,7 @@ const Dashboard = ({ fullPage, history = [] }) => {
                             <span>Show Global Range</span>
                           </button>
 
-                          <button 
+                          <button
                             className="journal-action-btn avian-ai-btn"
                             onClick={() => handleDiscussWithAvianAI(bird)}
                             title="Discuss this species with AvianAI"
@@ -912,8 +912,8 @@ const Dashboard = ({ fullPage, history = [] }) => {
                 </div>
                 <div className="teaser-right">
                   <div className="teaser-progress-track">
-                    <div 
-                      className="teaser-progress-fill" 
+                    <div
+                      className="teaser-progress-fill"
                       style={{ width: `${Math.round((unlockedBadgesCount / badges.length) * 100)}%` }}
                     />
                   </div>
