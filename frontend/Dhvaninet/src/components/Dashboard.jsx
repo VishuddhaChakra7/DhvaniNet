@@ -24,7 +24,8 @@ import {
   Lock,
   Filter,
   BookOpen,
-  Compass
+  Compass,
+  ChevronRight
 } from 'lucide-react';
 import {
   Chart as ChartJS,
@@ -86,7 +87,7 @@ const getTimeOfDayCategory = (timeStr) => {
 const Dashboard = ({ fullPage, history = [] }) => {
   const navigate = useNavigate();
 
-  // Primary view tabs: 'journal' (Birder's Journal & Life List) or 'insights' (Telemetry & Charts)
+  // Primary view tabs: 'journal' (Birder's Journal & Life List), 'milestones' (Avian Achievements), or 'insights' (Telemetry & Charts)
   const [activeViewTab, setActiveViewTab] = useState('journal');
   
   // Metric toggle for line chart in insights tab
@@ -95,6 +96,9 @@ const Dashboard = ({ fullPage, history = [] }) => {
   // Journal search & sort state
   const [journalQuery, setJournalQuery] = useState('');
   const [journalSortBy, setJournalSortBy] = useState('recent'); // recent, confidence, times, alpha
+
+  // Milestones filter: 'all', 'unlocked', 'locked'
+  const [milestoneFilter, setMilestoneFilter] = useState('all');
 
   // 1. Calculate Real Stats from User History (NO FAKE / DUMMY DATA)
   const totalDetections = history.length;
@@ -249,6 +253,7 @@ const Dashboard = ({ fullPage, history = [] }) => {
         title: 'First Note',
         desc: 'Recorded and identified your very first wild bird sound',
         icon: '🎵',
+        category: 'precision',
         unlocked: totalCount >= 1,
         progress: totalCount >= 1 ? 'Unlocked' : `${totalCount} / 1`
       },
@@ -257,6 +262,7 @@ const Dashboard = ({ fullPage, history = [] }) => {
         title: 'Dawn Chorus Sentinel',
         desc: 'Logged 2 or more birds singing during the early morning chorus (5am - 11am)',
         icon: '🌅',
+        category: 'diurnal',
         unlocked: dawnCount >= 2,
         progress: dawnCount >= 2 ? 'Unlocked' : `${dawnCount} / 2 Calls`
       },
@@ -265,6 +271,7 @@ const Dashboard = ({ fullPage, history = [] }) => {
         title: 'Midday Forager',
         desc: 'Captured avian vocalizations during peak daylight hours (11am - 5pm)',
         icon: '☀️',
+        category: 'diurnal',
         unlocked: middayCount >= 1,
         progress: middayCount >= 1 ? 'Unlocked' : `${middayCount} / 1 Call`
       },
@@ -273,6 +280,7 @@ const Dashboard = ({ fullPage, history = [] }) => {
         title: 'Twilight Roost',
         desc: 'Recorded evening bird calls and roosting vocalizations (5pm - 8pm)',
         icon: '🌇',
+        category: 'diurnal',
         unlocked: duskCount >= 1,
         progress: duskCount >= 1 ? 'Unlocked' : `${duskCount} / 1 Call`
       },
@@ -281,6 +289,7 @@ const Dashboard = ({ fullPage, history = [] }) => {
         title: 'Nocturnal Observer',
         desc: 'Detected an owl or nocturnal bird vocalization after dark (8pm - 5am)',
         icon: '🦉',
+        category: 'diurnal',
         unlocked: hasNight,
         progress: hasNight ? 'Unlocked' : 'Record past 8pm'
       },
@@ -289,6 +298,7 @@ const Dashboard = ({ fullPage, history = [] }) => {
         title: 'Acoustic Precision',
         desc: 'Achieved an AI classification certainty of 90% or higher',
         icon: '🎯',
+        category: 'precision',
         unlocked: has90Conf,
         progress: has90Conf ? 'Unlocked' : 'Target: 90%+'
       },
@@ -297,6 +307,7 @@ const Dashboard = ({ fullPage, history = [] }) => {
         title: 'Master Ear',
         desc: 'Achieved an exceptional acoustic certainty of 95% or higher',
         icon: '💎',
+        category: 'precision',
         unlocked: has95Conf,
         progress: has95Conf ? 'Unlocked' : 'Target: 95%+'
       },
@@ -305,6 +316,7 @@ const Dashboard = ({ fullPage, history = [] }) => {
         title: 'Biodiversity Explorer',
         desc: 'Identified and cataloged 5 unique bird species in your life list',
         icon: '🌿',
+        category: 'biodiversity',
         unlocked: uniqueCount >= 5,
         progress: `${Math.min(uniqueCount, 5)} / 5 Species`
       },
@@ -313,6 +325,7 @@ const Dashboard = ({ fullPage, history = [] }) => {
         title: 'Avian Naturalist',
         desc: 'Identified and cataloged 10 unique bird species in your life list',
         icon: '🏆',
+        category: 'biodiversity',
         unlocked: uniqueCount >= 10,
         progress: `${Math.min(uniqueCount, 10)} / 10 Species`
       },
@@ -321,6 +334,7 @@ const Dashboard = ({ fullPage, history = [] }) => {
         title: 'Sky Sentinel (Raptor)',
         desc: 'Identified a raptor or bird of prey (Kite, Falcon, Hawk, Eagle)',
         icon: '🦅',
+        category: 'biodiversity',
         unlocked: hasRaptor,
         progress: hasRaptor ? 'Unlocked' : 'Find a Kite or Falcon'
       },
@@ -329,6 +343,7 @@ const Dashboard = ({ fullPage, history = [] }) => {
         title: 'Wetland Sentinel',
         desc: 'Identified a waterbird or wetland species (Heron, Egret, Kingfisher)',
         icon: '💧',
+        category: 'biodiversity',
         unlocked: hasWaterbird,
         progress: hasWaterbird ? 'Unlocked' : 'Find a Heron or Egret'
       },
@@ -337,6 +352,7 @@ const Dashboard = ({ fullPage, history = [] }) => {
         title: 'Bioacoustic Tracker',
         desc: 'Accumulated 10 or more total audio sound classifications',
         icon: '💯',
+        category: 'precision',
         unlocked: totalCount >= 10,
         progress: `${Math.min(totalCount, 10)} / 10 Logs`
       }
@@ -344,6 +360,45 @@ const Dashboard = ({ fullPage, history = [] }) => {
   }, [history, journalList]);
 
   const unlockedBadgesCount = badges.filter(b => b.unlocked).length;
+
+  // Themed groupings for the dedicated Avian Milestones Showcase
+  const categorizedMilestones = useMemo(() => {
+    const rawCategories = [
+      {
+        id: 'diurnal',
+        icon: '🌅',
+        title: 'Chorus & Diurnal Activity',
+        subtitle: 'Vocalizations recorded across early morning dawn chorus, daytime, dusk, and nighttime',
+        badges: badges.filter(b => b.category === 'diurnal')
+      },
+      {
+        id: 'precision',
+        icon: '🎯',
+        title: 'Acoustic Precision & Mastery',
+        subtitle: 'Machine learning classification certainty scores and total bioacoustic audio logs',
+        badges: badges.filter(b => b.category === 'precision')
+      },
+      {
+        id: 'biodiversity',
+        icon: '🌿',
+        title: 'Biodiversity & Ecological Guilds',
+        subtitle: 'Unique species discoveries, raptors, wetland species, and life list milestones',
+        badges: badges.filter(b => b.category === 'biodiversity')
+      }
+    ];
+
+    if (milestoneFilter === 'unlocked') {
+      return rawCategories
+        .map(cat => ({ ...cat, badges: cat.badges.filter(b => b.unlocked) }))
+        .filter(cat => cat.badges.length > 0);
+    }
+    if (milestoneFilter === 'locked') {
+      return rawCategories
+        .map(cat => ({ ...cat, badges: cat.badges.filter(b => !b.unlocked) }))
+        .filter(cat => cat.badges.length > 0);
+    }
+    return rawCategories;
+  }, [badges, milestoneFilter]);
 
   // 5. Dynamic Monthly Activity Chart Data
   const getMonthlyChartData = () => {
@@ -627,6 +682,13 @@ const Dashboard = ({ fullPage, history = [] }) => {
               <span>Birder's Journal ({journalList.length})</span>
             </button>
             <button 
+              className={`mode-tab-btn ${activeViewTab === 'milestones' ? 'active' : ''}`}
+              onClick={() => setActiveViewTab('milestones')}
+            >
+              <Award size={16} />
+              <span>Field Milestones ({unlockedBadgesCount}/{badges.length})</span>
+            </button>
+            <button 
               className={`mode-tab-btn ${activeViewTab === 'insights' ? 'active' : ''}`}
               onClick={() => setActiveViewTab('insights')}
             >
@@ -672,6 +734,8 @@ const Dashboard = ({ fullPage, history = [] }) => {
           icon={<TrendingUp size={20} />} 
           color="purple"
           subtitle={`Status: ${healthStatus}`}
+          active={activeViewTab === 'insights' && activeMetricTab === 'species'}
+          onClick={() => { setActiveViewTab('insights'); setActiveMetricTab('species'); }}
         />
         <StatCard 
           title="Avian Milestones" 
@@ -679,7 +743,8 @@ const Dashboard = ({ fullPage, history = [] }) => {
           icon={<Award size={20} />} 
           color="amber"
           subtitle="Trophies Earned"
-          onClick={() => setActiveViewTab('journal')}
+          active={activeViewTab === 'milestones'}
+          onClick={() => setActiveViewTab('milestones')}
         />
       </div>
 
@@ -688,39 +753,6 @@ const Dashboard = ({ fullPage, history = [] }) => {
       {/* ======================================================== */}
       {activeViewTab === 'journal' && (
         <div className="journal-view-section">
-          {/* Multiple Meaningful Avian Milestones Panel */}
-          <div className="journal-badges-panel card">
-            <div className="panel-header-clean">
-              <div className="panel-title-group">
-                <Award size={18} className="panel-title-icon" />
-                <h2 className="panel-title-text">Avian Field Milestones</h2>
-              </div>
-              <span className="badges-progress-label">
-                {unlockedBadgesCount} of {badges.length} Unlocked
-              </span>
-            </div>
-
-            <div className="badges-carousel-grid">
-              {badges.map(b => (
-                <div key={b.id} className={`badge-pill-card ${b.unlocked ? 'unlocked' : 'locked'}`}>
-                  <div className="badge-icon-bubble">{b.icon}</div>
-                  <div className="badge-text-area">
-                    <div className="badge-title-row">
-                      <span className="badge-name">{b.title}</span>
-                      {b.unlocked ? (
-                        <CheckCircle2 size={13} className="badge-check-icon" />
-                      ) : (
-                        <Lock size={12} className="badge-lock-icon" />
-                      )}
-                    </div>
-                    <p className="badge-desc">{b.desc}</p>
-                    <span className="badge-progress-tag">{b.progress}</span>
-                  </div>
-                </div>
-              ))}
-            </div>
-          </div>
-
           {/* Improvised Minimalist Search Bar & Filter Toolbar */}
           <div className="journal-toolbar-row">
             <div className="minimal-journal-search-pill">
@@ -864,11 +896,159 @@ const Dashboard = ({ fullPage, history = [] }) => {
               </div>
             )}
           </div>
+
+          {/* Sleek Milestone Progress Teaser at the bottom of the Journal */}
+          <div className="journal-milestones-teaser card" onClick={() => setActiveViewTab('milestones')}>
+            <div className="teaser-left">
+              <div className="teaser-icon-bubble">
+                <Award size={18} />
+              </div>
+              <div className="teaser-text-group">
+                <span className="teaser-title">Avian Field Milestones</span>
+                <span className="teaser-subtitle">
+                  {unlockedBadgesCount} of {badges.length} trophies unlocked • Dawn chorus, acoustic precision & biodiversity milestones
+                </span>
+              </div>
+            </div>
+            <div className="teaser-right">
+              <div className="teaser-progress-track">
+                <div 
+                  className="teaser-progress-fill" 
+                  style={{ width: `${Math.round((unlockedBadgesCount / badges.length) * 100)}%` }}
+                />
+              </div>
+              <span className="teaser-progress-label">
+                {Math.round((unlockedBadgesCount / badges.length) * 100)}% Complete
+              </span>
+              <div className="teaser-cta-pill">
+                <span>View All Trophies</span>
+                <ChevronRight size={14} />
+              </div>
+            </div>
+          </div>
         </div>
       )}
 
       {/* ======================================================== */}
-      {/* TAB 2: TELEMETRY & INSIGHTS CHARTS                       */}
+      {/* TAB 2: DEDICATED AVIAN FIELD MILESTONES & TROPHIES       */}
+      {/* ======================================================== */}
+      {activeViewTab === 'milestones' && (
+        <div className="milestones-view-section">
+          {/* Hero Trophy Banner */}
+          <div className="milestones-hero-card">
+            <div className="milestones-hero-left">
+              <div className="milestones-hero-avatar">
+                <Award size={34} />
+              </div>
+              <div className="milestones-hero-titles">
+                <div className="milestones-hero-badge-pill">
+                  <Sparkles size={13} />
+                  <span>Avian Achievement Showcase</span>
+                </div>
+                <h2 className="milestones-hero-title">Avian Field Milestones & Trophies</h2>
+                <p className="milestones-hero-subtitle">
+                  Biologically grounded accomplishments earned by capturing wild bird vocalizations across ecological biomes, times of day, and taxonomic guilds.
+                </p>
+              </div>
+            </div>
+
+            <div className="milestones-hero-right">
+              <div className="milestones-progress-stat">
+                <span className="stat-big-number">{unlockedBadgesCount}</span>
+                <span className="stat-total-label">of {badges.length} Unlocked</span>
+              </div>
+              <div className="milestones-hero-track">
+                <div 
+                  className="milestones-hero-fill" 
+                  style={{ width: `${Math.max(6, Math.round((unlockedBadgesCount / badges.length) * 100))}%` }}
+                />
+              </div>
+              <span className="milestones-hero-perc">
+                {Math.round((unlockedBadgesCount / badges.length) * 100)}% Completed
+              </span>
+            </div>
+          </div>
+
+          {/* Filter Pills: All / Unlocked / In Progress */}
+          <div className="milestones-filter-toolbar">
+            <span className="filter-toolbar-label">Filter Milestones:</span>
+            <div className="filter-pill-group">
+              {[
+                { id: 'all', label: `All Milestones (${badges.length})` },
+                { id: 'unlocked', label: `Unlocked (${unlockedBadgesCount})` },
+                { id: 'locked', label: `In Progress (${badges.length - unlockedBadgesCount})` }
+              ].map(f => (
+                <button
+                  key={f.id}
+                  className={`milestone-filter-pill ${milestoneFilter === f.id ? 'active' : ''}`}
+                  onClick={() => setMilestoneFilter(f.id)}
+                >
+                  {f.label}
+                </button>
+              ))}
+            </div>
+          </div>
+
+          {/* Themed Milestone Categories */}
+          <div className="milestone-categories-list">
+            {categorizedMilestones.map(cat => (
+              <div key={cat.id} className="milestone-category-panel card">
+                <div className="category-panel-header">
+                  <div className="category-title-wrap">
+                    <span className="category-emoji-badge">{cat.icon}</span>
+                    <div>
+                      <h3 className="category-heading">{cat.title}</h3>
+                      <p className="category-subheading">{cat.subtitle}</p>
+                    </div>
+                  </div>
+                  <span className="category-score-tag">
+                    {cat.badges.filter(b => b.unlocked).length} / {cat.badges.length} Unlocked
+                  </span>
+                </div>
+
+                <div className="milestone-cards-showcase-grid">
+                  {cat.badges.map(b => (
+                    <div 
+                      key={b.id} 
+                      className={`milestone-display-card ${b.unlocked ? 'unlocked' : 'locked'}`}
+                    >
+                      <div className="milestone-card-topbar">
+                        <div className="milestone-badge-icon-box">{b.icon}</div>
+                        <div className={`milestone-lock-tag ${b.unlocked ? 'unlocked' : 'locked'}`}>
+                          {b.unlocked ? (
+                            <>
+                              <CheckCircle2 size={13} />
+                              <span>Unlocked</span>
+                            </>
+                          ) : (
+                            <>
+                              <Lock size={12} />
+                              <span>Locked</span>
+                            </>
+                          )}
+                        </div>
+                      </div>
+
+                      <div className="milestone-card-content">
+                        <h4 className="milestone-item-name">{b.title}</h4>
+                        <p className="milestone-item-desc">{b.desc}</p>
+                      </div>
+
+                      <div className="milestone-card-footer">
+                        <span className="milestone-status-title">Requirement / Progress</span>
+                        <span className="milestone-status-tag">{b.progress}</span>
+                      </div>
+                    </div>
+                  ))}
+                </div>
+              </div>
+            ))}
+          </div>
+        </div>
+      )}
+
+      {/* ======================================================== */}
+      {/* TAB 3: TELEMETRY & INSIGHTS CHARTS                       */}
       {/* ======================================================== */}
       {activeViewTab === 'insights' && (
         <div className="insights-view-section">
