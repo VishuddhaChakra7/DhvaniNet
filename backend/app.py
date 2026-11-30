@@ -139,6 +139,8 @@ def resolve_species_common_name(binomial, species_key=None):
     Resolves scientific binomial into standard English common name.
     Checks memory cache, then queries GBIF vernacular registry if needed.
     """
+    if not binomial or not isinstance(binomial, str):
+        return "Unknown Bird"
     bio_clean = binomial.lower().strip()
     if bio_clean in BIRD_COMMON_NAMES:
         return BIRD_COMMON_NAMES[bio_clean]

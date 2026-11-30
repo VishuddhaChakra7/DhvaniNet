@@ -1,9 +1,9 @@
 import React, { useState, useMemo } from 'react';
 import { useNavigate } from 'react-router-dom';
-import { 
-  Activity, 
-  Bird, 
-  ShieldCheck, 
+import {
+  Activity,
+  Bird,
+  ShieldCheck,
   TrendingUp,
   Calendar,
   MapPin,
@@ -74,9 +74,13 @@ const StatCard = ({ title, value, icon, color, active, onClick, subtitle }) => (
 
 // Categorize observation timestamp into ecological chorus periods
 const getTimeOfDayCategory = (timeStr) => {
-  if (!timeStr || timeStr === 'just now') return 'Dawn Chorus';
-  const d = new Date(timeStr);
-  if (isNaN(d.getTime())) return 'Dawn Chorus';
+  let d;
+  if (!timeStr || timeStr === 'just now') {
+    d = new Date();
+  } else {
+    d = new Date(timeStr);
+    if (isNaN(d.getTime())) d = new Date();
+  }
   const h = d.getHours();
   if (h >= 5 && h < 11) return 'Dawn Chorus';
   if (h >= 11 && h < 17) return 'Midday';
@@ -89,7 +93,7 @@ const Dashboard = ({ fullPage, history = [] }) => {
 
   // Primary view tabs: 'journal' (Birder's Journal & Life List), 'milestones' (Avian Achievements), or 'insights' (Telemetry & Charts)
   const [activeViewTab, setActiveViewTab] = useState('journal');
-  
+
   // Metric toggle for line chart in insights tab
   const [activeMetricTab, setActiveMetricTab] = useState('detections');
 
@@ -102,11 +106,11 @@ const Dashboard = ({ fullPage, history = [] }) => {
 
   // 1. Calculate Real Stats from User History (NO FAKE / DUMMY DATA)
   const totalDetections = history.length;
-  
+
   const rawSpeciesList = history
     .map(item => item.bird)
     .filter(b => b && b !== 'Unknown' && b !== 'Unknown Species');
-    
+
   const uniqueSpecies = new Set(rawSpeciesList).size;
 
   const avgConfidence = totalDetections > 0
@@ -120,7 +124,7 @@ const Dashboard = ({ fullPage, history = [] }) => {
   // Ecosystem Health status mapping
   let healthStatus = "No Data Yet";
   let healthClass = "status-neutral";
-  
+
   if (totalDetections > 0) {
     if (biodiversityScore <= 3.0) {
       healthStatus = "Critical";
@@ -183,14 +187,18 @@ const Dashboard = ({ fullPage, history = [] }) => {
 
   // 3. Filter & Sort Journal
   const filteredJournal = useMemo(() => {
-    let list = journalList.filter(b => 
+    let list = journalList.filter(b =>
       b.name.toLowerCase().includes(journalQuery.toLowerCase()) ||
       b.sci_name.toLowerCase().includes(journalQuery.toLowerCase()) ||
       b.habitat.toLowerCase().includes(journalQuery.toLowerCase())
     );
 
     if (journalSortBy === 'recent') {
-      list.sort((a, b) => new Date(b.last_found || 0) - new Date(a.last_found || 0));
+      list.sort((a, b) => {
+        const timeA = a.last_found === 'just now' ? Date.now() : new Date(a.last_found || 0).getTime();
+        const timeB = b.last_found === 'just now' ? Date.now() : new Date(b.last_found || 0).getTime();
+        return (isNaN(timeB) ? 0 : timeB) - (isNaN(timeA) ? 0 : timeA);
+      });
     } else if (journalSortBy === 'confidence') {
       list.sort((a, b) => b.best_conf - a.best_conf);
     } else if (journalSortBy === 'times') {
@@ -207,28 +215,34 @@ const Dashboard = ({ fullPage, history = [] }) => {
     const totalCount = history.length;
     const uniqueCount = journalList.length;
 
+    const parseItemDate = (item) => {
+      if (!item?.time || item.time === 'just now') return new Date();
+      const d = new Date(item.time);
+      return isNaN(d.getTime()) ? new Date() : d;
+    };
+
     // Dawn chorus (5am - 10:59am)
     const dawnCount = history.filter(item => {
-      const h = new Date(item.time).getHours();
-      return !isNaN(h) && h >= 5 && h < 11;
+      const h = parseItemDate(item).getHours();
+      return h >= 5 && h < 11;
     }).length;
 
     // Midday (11am - 4:59pm)
     const middayCount = history.filter(item => {
-      const h = new Date(item.time).getHours();
-      return !isNaN(h) && h >= 11 && h < 17;
+      const h = parseItemDate(item).getHours();
+      return h >= 11 && h < 17;
     }).length;
 
     // Dusk (5pm - 7:59pm)
     const duskCount = history.filter(item => {
-      const h = new Date(item.time).getHours();
-      return !isNaN(h) && h >= 17 && h < 20;
+      const h = parseItemDate(item).getHours();
+      return h >= 17 && h < 20;
     }).length;
 
     // Nocturnal (8pm - 4:59am or owl/nightjar species)
     const hasNight = history.some(item => {
-      const h = new Date(item.time).getHours();
-      const isNightHour = !isNaN(h) && (h >= 20 || h < 5);
+      const h = parseItemDate(item).getHours();
+      const isNightHour = h >= 20 || h < 5;
       const isNightBird = ['owl', 'owlet', 'nightjar', 'frogmouth'].some(n => (item.bird || '').toLowerCase().includes(n));
       return isNightHour || isNightBird;
     });
@@ -238,12 +252,12 @@ const Dashboard = ({ fullPage, history = [] }) => {
     const has95Conf = history.some(item => (item.conf || 0) >= 95);
 
     // Raptor species (Kites, Hawks, Falcons, Harriers, Eagles, Shikra)
-    const hasRaptor = journalList.some(b => 
+    const hasRaptor = journalList.some(b =>
       ['kite', 'hawk', 'falcon', 'harrier', 'eagle', 'shikra', 'kestrel', 'buzzard'].some(r => b.name.toLowerCase().includes(r))
     );
 
     // Wetland / Waterbirds (Herons, Egrets, Bitterns, Cormorants, Kingfishers, Swallows, Ducks)
-    const hasWaterbird = journalList.some(b => 
+    const hasWaterbird = journalList.some(b =>
       ['heron', 'egret', 'bittern', 'cormorant', 'darter', 'kingfisher', 'swallow', 'duck', 'moorhen', 'teal', 'grebe'].some(w => b.name.toLowerCase().includes(w))
     );
 
@@ -405,31 +419,31 @@ const Dashboard = ({ fullPage, history = [] }) => {
     const monthNames = ["Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sep", "Oct", "Nov", "Dec"];
     const labels = [];
     const counts = Array(6).fill(0);
-    
+
     for (let i = 5; i >= 0; i--) {
       const d = new Date();
       d.setMonth(d.getMonth() - i);
       labels.push(monthNames[d.getMonth()]);
     }
-    
+
     history.forEach(item => {
       if (!item.time) return;
       const d = new Date(item.time);
       let monthIndex = -1;
-      
+
       if (item.time === "just now" || isNaN(d.getTime())) {
         monthIndex = 5;
       } else {
         const itemMonthName = monthNames[d.getMonth()];
         monthIndex = labels.indexOf(itemMonthName);
       }
-      
+
       if (monthIndex !== -1) {
         if (activeMetricTab === 'detections') {
           counts[monthIndex]++;
         } else if (activeMetricTab === 'confidence') {
-          counts[monthIndex] = counts[monthIndex] === 0 
-            ? item.conf 
+          counts[monthIndex] = counts[monthIndex] === 0
+            ? item.conf
             : Math.round((counts[monthIndex] + item.conf) / 2);
         } else if (activeMetricTab === 'species') {
           counts[monthIndex]++;
@@ -521,19 +535,19 @@ const Dashboard = ({ fullPage, history = [] }) => {
   // 7. Time of Day Activity Histogram
   const getTimeOfDayData = () => {
     const times = { morning: 0, afternoon: 0, evening: 0, night: 0 };
-    
+
     history.forEach(item => {
       if (!item.time || item.time === 'just now') {
         times.morning++;
         return;
       }
-      
+
       const date = new Date(item.time);
       if (isNaN(date.getTime())) {
         times.morning++;
         return;
       }
-      
+
       const hour = date.getHours();
       if (hour >= 5 && hour < 11) {
         times.morning++;
@@ -585,8 +599,8 @@ const Dashboard = ({ fullPage, history = [] }) => {
       },
       y: {
         grid: { color: 'rgba(226, 232, 240, 0.6)', drawBorder: false },
-        ticks: { 
-          font: { family: 'Inter', size: 11 }, 
+        ticks: {
+          font: { family: 'Inter', size: 11 },
           color: '#64748b',
           stepSize: 1,
           precision: 0
@@ -604,8 +618,8 @@ const Dashboard = ({ fullPage, history = [] }) => {
       },
       y: {
         grid: { color: 'rgba(226, 232, 240, 0.6)', drawBorder: false },
-        ticks: { 
-          font: { family: 'Inter', size: 11 }, 
+        ticks: {
+          font: { family: 'Inter', size: 11 },
           color: '#64748b',
           stepSize: 1,
           precision: 0
@@ -674,21 +688,21 @@ const Dashboard = ({ fullPage, history = [] }) => {
         <div className="header-actions">
           {/* View Mode Tab Switcher */}
           <div className="view-mode-tabs">
-            <button 
+            <button
               className={`mode-tab-btn ${activeViewTab === 'journal' ? 'active' : ''}`}
               onClick={() => setActiveViewTab('journal')}
             >
               <BookOpen size={16} />
               <span>Birder's Journal ({journalList.length})</span>
             </button>
-            <button 
+            <button
               className={`mode-tab-btn ${activeViewTab === 'milestones' ? 'active' : ''}`}
               onClick={() => setActiveViewTab('milestones')}
             >
               <Award size={16} />
               <span>Field Milestones ({unlockedBadgesCount}/{badges.length})</span>
             </button>
-            <button 
+            <button
               className={`mode-tab-btn ${activeViewTab === 'insights' ? 'active' : ''}`}
               onClick={() => setActiveViewTab('insights')}
             >
@@ -701,46 +715,46 @@ const Dashboard = ({ fullPage, history = [] }) => {
 
       {/* Top Telemetry Stat Cards with Refined Tabular Typography */}
       <div className="dashboard-stats-grid">
-        <StatCard 
-          title="Total Detections" 
-          value={totalDetections} 
-          icon={<Activity size={20} />} 
+        <StatCard
+          title="Total Detections"
+          value={totalDetections}
+          icon={<Activity size={20} />}
           color="amber"
           subtitle="Audio Logs"
           active={activeViewTab === 'insights' && activeMetricTab === 'detections'}
           onClick={() => { setActiveViewTab('insights'); setActiveMetricTab('detections'); }}
         />
-        <StatCard 
-          title="Life List" 
-          value={uniqueSpecies} 
-          icon={<Bird size={20} />} 
+        <StatCard
+          title="Life List"
+          value={uniqueSpecies}
+          icon={<Bird size={20} />}
           color="emerald"
           subtitle="Species Found"
           active={activeViewTab === 'journal'}
           onClick={() => setActiveViewTab('journal')}
         />
-        <StatCard 
-          title="Average AI Confidence" 
-          value={`${avgConfidence}%`} 
-          icon={<ShieldCheck size={20} />} 
+        <StatCard
+          title="Average AI Confidence"
+          value={`${avgConfidence}%`}
+          icon={<ShieldCheck size={20} />}
           color="blue"
           subtitle="Certainty Score"
           active={activeViewTab === 'insights' && activeMetricTab === 'confidence'}
           onClick={() => { setActiveViewTab('insights'); setActiveMetricTab('confidence'); }}
         />
-        <StatCard 
-          title="Biodiversity Score" 
-          value={biodiversityScore} 
-          icon={<TrendingUp size={20} />} 
+        <StatCard
+          title="Biodiversity Score"
+          value={biodiversityScore}
+          icon={<TrendingUp size={20} />}
           color="purple"
           subtitle={`Status: ${healthStatus}`}
           active={activeViewTab === 'insights' && activeMetricTab === 'species'}
           onClick={() => { setActiveViewTab('insights'); setActiveMetricTab('species'); }}
         />
-        <StatCard 
-          title="Avian Milestones" 
-          value={`${unlockedBadgesCount} / ${badges.length}`} 
-          icon={<Award size={20} />} 
+        <StatCard
+          title="Avian Milestones"
+          value={`${unlockedBadgesCount} / ${badges.length}`}
+          icon={<Award size={20} />}
           color="amber"
           subtitle="Trophies Earned"
           active={activeViewTab === 'milestones'}
@@ -971,8 +985,8 @@ const Dashboard = ({ fullPage, history = [] }) => {
                 <span className="stat-total-label">of {badges.length} Unlocked</span>
               </div>
               <div className="milestones-hero-track">
-                <div 
-                  className="milestones-hero-fill" 
+                <div
+                  className="milestones-hero-fill"
                   style={{ width: `${Math.max(6, Math.round((unlockedBadgesCount / badges.length) * 100))}%` }}
                 />
               </div>
@@ -1021,8 +1035,8 @@ const Dashboard = ({ fullPage, history = [] }) => {
 
                 <div className="milestone-cards-showcase-grid">
                   {cat.badges.map(b => (
-                    <div 
-                      key={b.id} 
+                    <div
+                      key={b.id}
                       className={`milestone-display-card ${b.unlocked ? 'unlocked' : 'locked'}`}
                     >
                       <div className="milestone-card-topbar">
@@ -1070,25 +1084,25 @@ const Dashboard = ({ fullPage, history = [] }) => {
             <div className="chart-panel card">
               <div className="panel-header">
                 <h2 className="panel-title">
-                  <Calendar size={18} className="panel-title-icon" /> 
+                  <Calendar size={18} className="panel-title-icon" />
                   {activeMetricTab === 'detections' && ' Monthly Detection Timeline'}
                   {activeMetricTab === 'species' && ' Cumulative Species Growth'}
                   {activeMetricTab === 'confidence' && ' Average Model Confidence Velocity'}
                 </h2>
                 <div className="panel-metric-toggle">
-                  <button 
+                  <button
                     className={`metric-toggle-pill ${activeMetricTab === 'detections' ? 'active' : ''}`}
                     onClick={() => setActiveMetricTab('detections')}
                   >
                     Detections
                   </button>
-                  <button 
+                  <button
                     className={`metric-toggle-pill ${activeMetricTab === 'species' ? 'active' : ''}`}
                     onClick={() => setActiveMetricTab('species')}
                   >
                     Species
                   </button>
-                  <button 
+                  <button
                     className={`metric-toggle-pill ${activeMetricTab === 'confidence' ? 'active' : ''}`}
                     onClick={() => setActiveMetricTab('confidence')}
                   >
@@ -1105,7 +1119,7 @@ const Dashboard = ({ fullPage, history = [] }) => {
             <div className="circular-panel card">
               <div className="panel-header">
                 <h2 className="panel-title">
-                  <PieIcon size={18} className="panel-title-icon" /> 
+                  <PieIcon size={18} className="panel-title-icon" />
                   Species Share
                 </h2>
               </div>
@@ -1120,7 +1134,7 @@ const Dashboard = ({ fullPage, history = [] }) => {
             <div className="chart-panel card">
               <div className="panel-header">
                 <h2 className="panel-title">
-                  <Sunrise size={18} className="panel-title-icon" /> 
+                  <Sunrise size={18} className="panel-title-icon" />
                   Acoustic Vocalizations by Time of Day
                 </h2>
               </div>
@@ -1138,7 +1152,7 @@ const Dashboard = ({ fullPage, history = [] }) => {
             <div className="circular-panel card">
               <div className="panel-header">
                 <h2 className="panel-title">
-                  <TrendingUp size={18} className="panel-title-icon" /> 
+                  <TrendingUp size={18} className="panel-title-icon" />
                   Ecosystem Index
                 </h2>
               </div>
@@ -1165,7 +1179,7 @@ const Dashboard = ({ fullPage, history = [] }) => {
           <div className="recent-detections card">
             <div className="panel-header">
               <h2 className="panel-title">
-                <Clock size={18} className="panel-title-icon" /> 
+                <Clock size={18} className="panel-title-icon" />
                 Recent Acoustic Classifications
               </h2>
             </div>
@@ -1186,7 +1200,7 @@ const Dashboard = ({ fullPage, history = [] }) => {
                         <span><MapPin size={12} /> {det.name || 'Field Recording'}</span>
                       )}
                       <span>
-                        <Clock size={12} /> 
+                        <Clock size={12} />
                         {det.time === 'just now' ? 'Just Now' : new Date(det.time).toLocaleDateString()}
                       </span>
                     </div>

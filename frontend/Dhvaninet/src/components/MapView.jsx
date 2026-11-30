@@ -191,14 +191,17 @@ const MapView = ({ species, autoShowRange = false, standalone = false }) => {
 
     if (autoShowRange || species?.showRange) {
       let isMounted = true;
+      let timerId = null;
+
       getSpeciesRangeInfo(species.name, species.sci_name)
         .then(data => {
           if (isMounted && data?.success && data?.range_tile_url) {
             const checkMapReady = () => {
+              if (!isMounted) return;
               if (mapInstance.current && mapLoadedRef.current) {
                 handleToggleRangeMap(data);
               } else {
-                setTimeout(checkMapReady, 250);
+                timerId = setTimeout(checkMapReady, 250);
               }
             };
             checkMapReady();
@@ -206,7 +209,10 @@ const MapView = ({ species, autoShowRange = false, standalone = false }) => {
         })
         .catch(err => console.warn("Failed to auto-display range map:", err));
 
-      return () => { isMounted = false; };
+      return () => { 
+        isMounted = false; 
+        if (timerId) clearTimeout(timerId);
+      };
     }
   }, [species, autoShowRange]);
 
@@ -364,7 +370,7 @@ const MapView = ({ species, autoShowRange = false, standalone = false }) => {
 
     const map = new maptilersdk.Map({
       container: mapContainer.current,
-      style: maptilersdk.MapStyle.OUTDOOR,
+      style: maptilersdk.MapStyle.OUTDOOR_V2 || maptilersdk.MapStyle.OUTDOOR || 'outdoor-v2',
       center: [center.lng, center.lat],
       zoom: 11,
       pitch: 0,
