@@ -75,9 +75,10 @@ const HotspotModal = ({
     s.sci_name?.toLowerCase().includes(filterQuery.toLowerCase())
   );
 
-  const isCurrentRangeActive = (
-    activeRangeSpecies?.taxon_key === birdDetail?.taxon_key || 
-    activeRangeSpecies?.name === (selectedBird?.common_name || selectedBird?.species_name)
+  const isCurrentRangeActive = Boolean(
+    (birdDetail?.taxon_key && activeRangeSpecies?.taxon_key === birdDetail?.taxon_key) || 
+    (activeRangeSpecies?.name && (activeRangeSpecies.common_name || activeRangeSpecies.name)?.toLowerCase() === (selectedBird?.common_name || selectedBird?.species_name)?.toLowerCase()) ||
+    (selectedBird?.sci_name && activeRangeSpecies?.scientific_name?.toLowerCase() === selectedBird.sci_name.toLowerCase())
   ) && isRangeVisible;
 
   return (

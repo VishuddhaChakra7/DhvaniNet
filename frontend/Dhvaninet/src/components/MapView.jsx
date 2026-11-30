@@ -15,18 +15,124 @@ import {
   Flame,
   Globe,
   Layers,
-  X
+  X,
+  SlidersHorizontal,
+  RotateCcw,
+  Sparkles
 } from 'lucide-react';
 import { 
   getMapSightings, 
   getMapHotspots, 
   getSpeciesImage, 
-  getSpeciesList 
+  getSpeciesList,
+  getSpeciesRangeInfo
 } from '../services/api';
 import HotspotModal from './HotspotModal';
 import './MapView.css';
 
-// Default initial location: Bangalore, India (or Central Park NYC fallback)
+// Levenshtein distance for fuzzy autocorrect search
+const levenshtein = (a, b) => {
+  if (!a) return b ? b.length : 0;
+  if (!b) return a.length;
+  const la = a.length, lb = b.length;
+  if (Math.abs(la - lb) > 3) return 99;
+  const row = Array.from({ length: lb + 1 }, (_, i) => i);
+  for (let i = 1; i <= la; i++) {
+    let prev = i - 1;
+    row[0] = i;
+    for (let j = 1; j <= lb; j++) {
+      const cur = row[j];
+      const cost = a[i - 1] === b[j - 1] ? 0 : 1;
+      row[j] = Math.min(row[j] + 1, row[j - 1] + 1, prev + cost);
+      prev = cur;
+    }
+  }
+  return row[lb];
+};
+
+// Fast fuzzy matching with typo tolerance & autocorrect suggestions
+const fuzzySearchSpecies = (query, list) => {
+  if (!query || !query.trim()) return [];
+  const q = query.trim().toLowerCase();
+  const qClean = q.replace(/[^a-z0-9]/g, '');
+  if (!qClean) return [];
+
+  const results = [];
+
+  for (let i = 0; i < list.length; i++) {
+    const sp = list[i];
+    const common = (sp.name || '').toLowerCase();
+    const sci = (sp.sci_name || '').toLowerCase();
+    const commonClean = common.replace(/[^a-z0-9]/g, '');
+    const sciClean = sci.replace(/[^a-z0-9]/g, '');
+
+    let score = 0;
+    let matchType = 'exact';
+    let suggestedCorrection = null;
+
+    if (common === q || sci === q) {
+      score = 1000;
+      matchType = 'exact';
+    } else if (common.startsWith(q) || sci.startsWith(q)) {
+      score = 800;
+      matchType = 'prefix';
+    } else if (
+      common.split(/[\s-]+/).some(w => w.startsWith(q)) || 
+      sci.split(/[\s-]+/).some(w => w.startsWith(q))
+    ) {
+      score = 650;
+      matchType = 'word-prefix';
+    } else if (common.includes(q) || sci.includes(q)) {
+      score = 500;
+      matchType = 'substring';
+    } else if (commonClean.includes(qClean) || sciClean.includes(qClean)) {
+      score = 400;
+      matchType = 'clean-substring';
+    } else if (q.length >= 3) {
+      const words = [...common.split(/[\s-]+/), ...sci.split(/[\s-]+/)];
+      let bestDist = 99;
+      let matchedWord = '';
+
+      for (const w of words) {
+        if (Math.abs(w.length - q.length) <= 2) {
+          const d = levenshtein(q, w);
+          if (d < bestDist) {
+            bestDist = d;
+            matchedWord = w;
+          }
+        }
+      }
+
+      if (bestDist === 1) {
+        score = 300;
+        matchType = 'autocorrect';
+        suggestedCorrection = matchedWord;
+      } else if (bestDist === 2 && q.length >= 5) {
+        score = 200;
+        matchType = 'autocorrect';
+        suggestedCorrection = matchedWord;
+      } else {
+        let qi = 0;
+        for (let c = 0; c < commonClean.length && qi < qClean.length; c++) {
+          if (commonClean[c] === qClean[qi]) qi++;
+        }
+        if (qi === qClean.length && qClean.length >= 4) {
+          score = 150;
+          matchType = 'fuzzy';
+        }
+      }
+    }
+
+    if (score > 0) {
+      results.push({ ...sp, score, matchType, suggestedCorrection });
+    }
+  }
+
+  results.sort((a, b) => b.score - a.score || a.name.localeCompare(b.name));
+  return results.slice(0, 8);
+};
+
+// Default initial location: Bangalore, India
 const DEFAULT_CENTER = { lat: 12.9716, lng: 77.5946 };
 
 const MapView = ({ species, standalone = false }) => {
@@ -61,6 +167,11 @@ const MapView = ({ species, standalone = false }) => {
   const [activeHotspot, setActiveHotspot] = useState(null);
   const [activeRangeSpecies, setActiveRangeSpecies] = useState(null);
   const [rangeMapVisible, setRangeMapVisible] = useState(true);
+
+  // Filter dropdown state & outside click tracking
+  const [isFilterDropdownOpen, setIsFilterDropdownOpen] = useState(false);
+  const searchContainerRef = useRef(null);
+  const filterDropdownRef = useRef(null);
 
   // 1. Fetch species taxonomy for autocomplete
   useEffect(() => {
@@ -155,11 +266,17 @@ const MapView = ({ species, standalone = false }) => {
 
   // Toggle Global Range Heatmap Layer
   const handleToggleRangeMap = (speciesDetail) => {
-    if (!mapInstance.current || !mapLoadedRef.current) return;
+    if (!mapInstance.current || !mapLoadedRef.current || !speciesDetail) return;
     const map = mapInstance.current;
 
+    const isSameSpecies = Boolean(
+      (speciesDetail.taxon_key && activeRangeSpecies?.taxon_key === speciesDetail.taxon_key) ||
+      (speciesDetail.name && (activeRangeSpecies?.common_name || activeRangeSpecies?.name)?.toLowerCase() === (speciesDetail.common_name || speciesDetail.name)?.toLowerCase()) ||
+      (speciesDetail.scientific_name && activeRangeSpecies?.scientific_name?.toLowerCase() === speciesDetail.scientific_name?.toLowerCase())
+    );
+
     // If already active on this species, remove it
-    if (activeRangeSpecies?.taxon_key === speciesDetail.taxon_key) {
+    if (isSameSpecies) {
       if (map.getLayer('species-range-layer')) map.removeLayer('species-range-layer');
       if (map.getSource('species-range-source')) map.removeSource('species-range-source');
       setActiveRangeSpecies(null);
@@ -173,6 +290,7 @@ const MapView = ({ species, standalone = false }) => {
 
     // Add new GBIF density raster tile source
     const tileUrl = speciesDetail.range_tile_url;
+    if (!tileUrl) return;
     map.addSource('species-range-source', {
       type: 'raster',
       tiles: [tileUrl],
@@ -507,6 +625,24 @@ const MapView = ({ species, standalone = false }) => {
     updateHotspotsSource(hotspots, showHotspots);
   }, [hotspots, showHotspots]);
 
+  // Close dropdowns on outside click
+  useEffect(() => {
+    const handleOutsideClick = (e) => {
+      if (searchContainerRef.current && !searchContainerRef.current.contains(e.target)) {
+        setIsSearchOpen(false);
+      }
+      if (
+        filterDropdownRef.current && 
+        !filterDropdownRef.current.contains(e.target) && 
+        !e.target.closest('.minimal-filter-btn')
+      ) {
+        setIsFilterDropdownOpen(false);
+      }
+    };
+    document.addEventListener('mousedown', handleOutsideClick);
+    return () => document.removeEventListener('mousedown', handleOutsideClick);
+  }, []);
+
   // 4. Geolocation ("Locate Me" button)
   const handleLocateUser = () => {
     if (!navigator.geolocation) {
@@ -535,7 +671,7 @@ const MapView = ({ species, standalone = false }) => {
     );
   };
 
-  // 5. Species Search Filter
+  // 5. Improved Species Search with Autocorrect / Fuzzy matching
   const handleSearchChange = (e) => {
     const q = e.target.value;
     setSpeciesSearchQuery(q);
@@ -545,11 +681,8 @@ const MapView = ({ species, standalone = false }) => {
       setSelectedSpecies('');
       return;
     }
-    const matches = speciesList.filter(s => 
-      s.name.toLowerCase().includes(q.toLowerCase()) || 
-      s.code.toLowerCase().includes(q.toLowerCase())
-    );
-    setFilteredSpeciesList(matches.slice(0, 8));
+    const matches = fuzzySearchSpecies(q, speciesList);
+    setFilteredSpeciesList(matches);
     setIsSearchOpen(true);
   };
 
@@ -570,147 +703,284 @@ const MapView = ({ species, standalone = false }) => {
     }, 400);
   };
 
+  const handleClearSearch = () => {
+    setSelectedSpecies('');
+    setSpeciesSearchQuery('');
+    setFilteredSpeciesList([]);
+    setIsSearchOpen(false);
+  };
+
   const handleQuickSearchSubmit = (e) => {
-    if (e.key === 'Enter' && speciesSearchQuery.trim()) {
-      setSelectedSpecies(speciesSearchQuery.trim());
-      setIsSearchOpen(false);
+    if (e.key === 'Enter') {
+      if (filteredSpeciesList.length > 0) {
+        handleSelectSpecies(filteredSpeciesList[0]);
+      } else if (speciesSearchQuery.trim()) {
+        setSelectedSpecies(speciesSearchQuery.trim());
+        setIsSearchOpen(false);
+      }
     }
+  };
+
+  // Instant 1-click Range map from search suggestion
+  const handleViewSpeciesRange = async (sp, e) => {
+    if (e) e.stopPropagation();
+    try {
+      setIsLoading(true);
+      const data = await getSpeciesRangeInfo(sp.name, sp.sci_name);
+      if (data?.success && data?.range_tile_url) {
+        handleToggleRangeMap(data);
+        setIsSearchOpen(false);
+      } else {
+        alert(`Global range data is not currently available for ${sp.name}.`);
+      }
+    } catch (err) {
+      console.warn("Failed to load range for species:", err);
+    } finally {
+      setIsLoading(false);
+    }
+  };
+
+  // Filter Reset & Active Count
+  const activeFilterCount = (
+    (radiusKm !== 50 ? 1 : 0) +
+    (daysBack !== 14 ? 1 : 0) +
+    (!showHotspots || !showSightings || !showUserDetections ? 1 : 0)
+  );
+
+  const handleResetFilters = () => {
+    setRadiusKm(50);
+    setDaysBack(14);
+    setShowHotspots(true);
+    setShowSightings(true);
+    setShowUserDetections(true);
   };
 
   return (
     <div className={`avian-map-container ${standalone ? 'standalone' : ''}`}>
-      {/* Clean, Streamlined Top Bar */}
-      <div className="map-glass-controls card">
-        {/* Search Bar */}
-        <div className="map-search-row">
-          <div className="map-search-input-wrapper">
-            <Search size={18} className="map-search-icon" />
-            <input 
-              type="text" 
-              placeholder="Search bird sightings (e.g. Barn Swallow, Bald Eagle, Robin)..." 
-              value={speciesSearchQuery}
-              onChange={handleSearchChange}
-              onKeyDown={handleQuickSearchSubmit}
-              onFocus={() => speciesSearchQuery && setIsSearchOpen(true)}
-              className="map-search-input"
-            />
-            {speciesSearchQuery && (
-              <button 
-                className="clear-species-btn"
-                title="Clear search"
-                onClick={() => {
-                  setSelectedSpecies('');
-                  setSpeciesSearchQuery('');
-                  setIsSearchOpen(false);
-                }}
-              >
-                ✕
-              </button>
-            )}
-          </div>
-
-          {/* Autocomplete Dropdown */}
-          {isSearchOpen && filteredSpeciesList.length > 0 && (
-            <div className="species-autocomplete-dropdown">
-              {filteredSpeciesList.map(sp => (
-                <div 
-                  key={sp.code} 
-                  className="species-option"
-                  onClick={() => handleSelectSpecies(sp)}
-                >
-                  <span className="species-option-name">{sp.name}</span>
-                  <span className="species-option-code">{sp.code}</span>
-                </div>
-              ))}
-            </div>
+      {/* Minimalist Search Bar & Collapsible Controls Header */}
+      <div className="map-glass-controls-container" ref={searchContainerRef}>
+        <div className="minimal-search-bar">
+          <Search size={18} className="minimal-search-icon" />
+          <input 
+            type="text" 
+            placeholder="Search birds (e.g. Parakeet, Swallow, Myna)..." 
+            value={speciesSearchQuery}
+            onChange={handleSearchChange}
+            onKeyDown={handleQuickSearchSubmit}
+            onFocus={() => { if (speciesSearchQuery) setIsSearchOpen(true); }}
+            className="minimal-search-input"
+          />
+          
+          {speciesSearchQuery && (
+            <button 
+              className="minimal-clear-btn"
+              title="Clear search"
+              onClick={handleClearSearch}
+            >
+              <X size={14} />
+            </button>
           )}
+
+          {/* Filter Dropdown Toggle Button */}
+          <button 
+            className={`minimal-filter-btn ${isFilterDropdownOpen || activeFilterCount > 0 ? 'active' : ''}`}
+            onClick={() => setIsFilterDropdownOpen(!isFilterDropdownOpen)}
+            title="Filter radius, period & layers"
+          >
+            <SlidersHorizontal size={15} />
+            <span className="minimal-filter-label">Filters</span>
+            {activeFilterCount > 0 && (
+              <span className="minimal-filter-badge">{activeFilterCount}</span>
+            )}
+            <ChevronDown size={13} className={`filter-chevron ${isFilterDropdownOpen ? 'open' : ''}`} />
+          </button>
+
+          {/* Quick Locate Me Button */}
+          <button 
+            className="minimal-locate-btn"
+            onClick={handleLocateUser}
+            title="Locate my position on map"
+          >
+            <Navigation size={15} />
+          </button>
         </div>
 
-        {/* Filters & Actions Bar */}
-        <div className="map-filters-row">
-          {/* Radius selector */}
-          <div className="filter-pill-group">
-            <Radio size={14} className="pill-icon" />
-            <span className="pill-label">Radius:</span>
-            {[25, 50, 100, 250, 500].map(r => (
+        {/* Effortless Active Range Map Controller Bar (Attached Neatly Under Search Bar, Never Overlapping!) */}
+        {activeRangeSpecies && (
+          <div className="active-range-pill">
+            <div className="range-pill-info">
+              <Globe size={15} className="range-globe-icon" />
+              <span className="range-pill-label">Global Range:</span>
+              <span className="range-pill-species">
+                {activeRangeSpecies.common_name || activeRangeSpecies.name}
+              </span>
+            </div>
+            <div className="range-pill-actions">
               <button 
-                key={r}
-                className={`filter-chip ${radiusKm === r ? 'active' : ''}`}
-                onClick={() => setRadiusKm(r)}
+                className={`range-pill-btn toggle ${rangeMapVisible ? 'visible' : 'hidden'}`}
+                onClick={handleToggleRangeVisibility}
+                title={rangeMapVisible ? "Temporarily hide range heatmap" : "Show range heatmap on map"}
               >
-                {r}km
+                {rangeMapVisible ? <Eye size={13} /> : <EyeOff size={13} />}
+                <span>{rangeMapVisible ? 'Hide' : 'Show'}</span>
               </button>
+              <button 
+                className="range-pill-btn remove"
+                onClick={handleClearRangeMap}
+                title="Remove global range overlay"
+              >
+                <X size={14} />
+              </button>
+            </div>
+          </div>
+        )}
+
+        {/* Improved Autocomplete / Autocorrect Dropdown */}
+        {isSearchOpen && filteredSpeciesList.length > 0 && (
+          <div className="species-autocomplete-dropdown">
+            {filteredSpeciesList.some(s => s.matchType === 'autocorrect') && (
+              <div className="autocomplete-autocorrect-hint">
+                <Sparkles size={13} className="sparkle-icon" />
+                <span>Showing closest matching species</span>
+              </div>
+            )}
+            {filteredSpeciesList.map(sp => (
+              <div 
+                key={sp.code || sp.name} 
+                className="species-option"
+                onClick={() => handleSelectSpecies(sp)}
+              >
+                <div className="species-option-info">
+                  <span className="species-option-name">{sp.name}</span>
+                  {sp.sci_name && <span className="species-option-sci">{sp.sci_name}</span>}
+                  {sp.suggestedCorrection && (
+                    <span className="species-correction-tag">Did you mean: {sp.suggestedCorrection}</span>
+                  )}
+                </div>
+                
+                <div className="species-option-actions">
+                  <button 
+                    className="option-range-btn" 
+                    onClick={(e) => handleViewSpeciesRange(sp, e)}
+                    title="View global species range map"
+                  >
+                    <Globe size={13} />
+                    <span>Range</span>
+                  </button>
+                </div>
+              </div>
             ))}
           </div>
+        )}
 
-          {/* Recency Selector */}
-          <div className="filter-pill-group">
-            <Calendar size={14} className="pill-icon" />
-            <span className="pill-label">Period:</span>
-            {[
-              { label: 'Today', days: 1 },
-              { label: '7 Days', days: 7 },
-              { label: '30 Days', days: 30 }
-            ].map(item => (
-              <button 
-                key={item.days}
-                className={`filter-chip ${daysBack === item.days ? 'active' : ''}`}
-                onClick={() => setDaysBack(item.days)}
-              >
-                {item.label}
-              </button>
-            ))}
+        {/* Collapsible Filter Dropdown */}
+        {isFilterDropdownOpen && (
+          <div className="minimal-filter-dropdown" ref={filterDropdownRef}>
+            <div className="filter-dropdown-header">
+              <span className="filter-dropdown-title">Map Feed & Filters</span>
+              {activeFilterCount > 0 && (
+                <button className="filter-reset-link" onClick={handleResetFilters}>
+                  <RotateCcw size={12} />
+                  <span>Reset</span>
+                </button>
+              )}
+            </div>
+
+            {/* Radius */}
+            <div className="filter-dropdown-section">
+              <div className="section-label">
+                <Radio size={13} />
+                <span>SEARCH RADIUS</span>
+              </div>
+              <div className="filter-chips-row">
+                {[25, 50, 100, 250, 500].map(r => (
+                  <button 
+                    key={r}
+                    className={`filter-chip ${radiusKm === r ? 'active' : ''}`}
+                    onClick={() => setRadiusKm(r)}
+                  >
+                    {r}km
+                  </button>
+                ))}
+              </div>
+            </div>
+
+            {/* Period */}
+            <div className="filter-dropdown-section">
+              <div className="section-label">
+                <Calendar size={13} />
+                <span>OBSERVATION PERIOD</span>
+              </div>
+              <div className="filter-chips-row">
+                {[
+                  { label: 'Today (24h)', days: 1 },
+                  { label: '7 Days', days: 7 },
+                  { label: '14 Days', days: 14 },
+                  { label: '30 Days', days: 30 }
+                ].map(item => (
+                  <button 
+                    key={item.days}
+                    className={`filter-chip ${daysBack === item.days ? 'active' : ''}`}
+                    onClick={() => setDaysBack(item.days)}
+                  >
+                    {item.label}
+                  </button>
+                ))}
+              </div>
+            </div>
+
+            {/* Layer Visibility Toggles */}
+            <div className="filter-dropdown-section">
+              <div className="section-label">
+                <Layers size={13} />
+                <span>VISIBLE MAP LAYERS</span>
+              </div>
+              <div className="layer-toggles-grid">
+                <button 
+                  className={`layer-toggle-card ${showHotspots ? 'active-hotspot' : ''}`}
+                  onClick={() => setShowHotspots(!showHotspots)}
+                >
+                  <Flame size={15} className="layer-icon flame" />
+                  <div className="layer-toggle-text">
+                    <span className="layer-name">eBird Hotspots</span>
+                    <span className="layer-sub">{hotspots.length} nearby sanctuaries</span>
+                  </div>
+                  <div className="layer-checkbox">{showHotspots ? '✓' : ''}</div>
+                </button>
+
+                <button 
+                  className={`layer-toggle-card ${showSightings ? 'active-sightings' : ''}`}
+                  onClick={() => setShowSightings(!showSightings)}
+                >
+                  <Eye size={15} className="layer-icon eye" />
+                  <div className="layer-toggle-text">
+                    <span className="layer-name">Field Sightings</span>
+                    <span className="layer-sub">{sightings.length} observations</span>
+                  </div>
+                  <div className="layer-checkbox">{showSightings ? '✓' : ''}</div>
+                </button>
+
+                <button 
+                  className={`layer-toggle-card ${showUserDetections ? 'active-user' : ''}`}
+                  onClick={() => setShowUserDetections(!showUserDetections)}
+                >
+                  <Layers size={15} className="layer-icon user" />
+                  <div className="layer-toggle-text">
+                    <span className="layer-name">My Audio Recordings</span>
+                    <span className="layer-sub">{userDetections.length} acoustic records</span>
+                  </div>
+                  <div className="layer-checkbox">{showUserDetections ? '✓' : ''}</div>
+                </button>
+              </div>
+            </div>
           </div>
-
-          {/* Layer Quick Toggles */}
-          <div className="map-action-buttons">
-            {/* Hotspots Toggle */}
-            <button 
-              className={`action-btn hotspot-toggle-btn ${showHotspots ? 'btn-active-hotspot' : ''}`}
-              onClick={() => setShowHotspots(!showHotspots)}
-              title="Toggle public birding sanctuaries and lakes"
-            >
-              <Flame size={15} />
-              <span>Hotspots ({hotspots.length})</span>
-            </button>
-
-            {/* Individual Sightings Toggle */}
-            <button 
-              className={`action-btn ${showSightings ? 'btn-active' : ''}`}
-              onClick={() => setShowSightings(!showSightings)}
-              title="Toggle individual bird observations"
-            >
-              {showSightings ? <Eye size={15} /> : <EyeOff size={15} />}
-              <span>Sightings</span>
-            </button>
-
-            {/* Supabase User Recordings */}
-            <button 
-              className={`action-btn ${showUserDetections ? 'btn-active' : ''}`}
-              onClick={() => setShowUserDetections(!showUserDetections)}
-              title="Show / hide your personal audio recordings"
-            >
-              <Layers size={15} />
-              <span>My Recordings</span>
-            </button>
-
-            {/* Locate Me */}
-            <button 
-              className="action-btn"
-              onClick={handleLocateUser}
-              title="Jump to current location"
-            >
-              <Navigation size={15} />
-              <span>Locate Me</span>
-            </button>
-          </div>
-        </div>
+        )}
       </div>
 
       {/* 2D Map Viewport */}
       <div ref={mapContainer} className="maptiler-map-viewport" />
 
-      {/* Floating Info & Status Footer */}
+      {/* Floating Info & Status Footer (Clean Legend, No Overlap) */}
       <div className="map-legend-overlay">
         {showHotspots && (
           <div className="legend-item">
@@ -737,40 +1007,6 @@ const MapView = ({ species, standalone = false }) => {
           </div>
         )}
       </div>
-
-      {/* Dedicated Floating Range Map Controller Bar */}
-      {activeRangeSpecies && (
-        <div className="map-range-controller-bar">
-          <div className="range-bar-badge">
-            <Globe size={16} className="range-globe-icon" />
-            <div className="range-bar-text">
-              <span className="range-bar-title">Global Range</span>
-              <span className="range-bar-species">
-                {activeRangeSpecies.common_name || activeRangeSpecies.name}
-              </span>
-            </div>
-          </div>
-
-          <div className="range-bar-actions">
-            <button 
-              className={`range-pill-btn ${rangeMapVisible ? 'active' : ''}`}
-              onClick={handleToggleRangeVisibility}
-              title={rangeMapVisible ? "Hide range overlay from map" : "Show range overlay on map"}
-            >
-              {rangeMapVisible ? <Eye size={14} /> : <EyeOff size={14} />}
-              <span>{rangeMapVisible ? 'Hide' : 'Show'}</span>
-            </button>
-
-            <button 
-              className="range-pill-close"
-              onClick={handleClearRangeMap}
-              title="Turn off range map"
-            >
-              <X size={15} />
-            </button>
-          </div>
-        </div>
-      )}
 
       {/* Hotspot Multi-Sighting Checklist Side Panel */}
       {activeHotspot && (

@@ -301,11 +301,44 @@ def get_history():
 @app.route('/species', methods=['GET'])
 def get_species_list():
     try:
-        path = os.path.join(BASE_DIR, "model", "species_encyclopedia.json")
-        with open(path, "r") as f:
-            data = json.load(f)
-        return jsonify(data)
+        species_list = []
+        seen = set()
+
+        # 1. Load from species_encyclopedia.json
+        encyc_path = os.path.join(BASE_DIR, "model", "species_encyclopedia.json")
+        if os.path.exists(encyc_path):
+            with open(encyc_path, "r", encoding="utf-8") as f:
+                encyc_data = json.load(f)
+                for code, item in encyc_data.items():
+                    cname = item.get("common_name", "").strip()
+                    sname = item.get("scientific_name", "").strip()
+                    if cname and cname.lower() not in seen:
+                        species_list.append({
+                            "code": code,
+                            "name": cname,
+                            "sci_name": sname
+                        })
+                        seen.add(cname.lower())
+
+        # 2. Load from bird_common_names.json
+        common_path = os.path.join(BASE_DIR, "data", "bird_common_names.json")
+        if os.path.exists(common_path):
+            with open(common_path, "r", encoding="utf-8") as f:
+                cnames_data = json.load(f)
+                for sci, common in cnames_data.items():
+                    if common and common.lower() not in seen:
+                        species_list.append({
+                            "code": sci.replace(" ", "_"),
+                            "name": common,
+                            "sci_name": sci.title()
+                        })
+                        seen.add(common.lower())
+
+        # Sort alphabetically by Common Name
+        species_list.sort(key=lambda x: x["name"])
+        return jsonify(species_list)
     except Exception as e:
+        traceback.print_exc()
         return jsonify({"detail": str(e)}), 500
 
 @app.route('/species/<ebird_code>', methods=['GET'])
