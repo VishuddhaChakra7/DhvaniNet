@@ -753,179 +753,192 @@ const Dashboard = ({ fullPage, history = [] }) => {
       {/* ======================================================== */}
       {activeViewTab === 'journal' && (
         <div className="journal-view-section">
-          {/* Improvised Minimalist Search Bar & Filter Toolbar */}
-          <div className="journal-toolbar-row">
-            <div className="minimal-journal-search-pill">
-              <Search size={16} className="journal-search-icon" />
-              <input 
-                type="text" 
-                placeholder="Search your life list (e.g. Parakeet, Swallow, Myna, Bulbul)..." 
-                value={journalQuery}
-                onChange={e => setJournalQuery(e.target.value)}
-                className="minimal-journal-search-input"
-              />
-              {journalQuery && (
-                <button className="minimal-journal-clear-btn" onClick={() => setJournalQuery('')}>✕</button>
-              )}
-            </div>
-
-            <div className="minimal-journal-sort-pill">
-              <Filter size={14} className="sort-icon" />
-              <span className="sort-label">Sort:</span>
-              <select 
-                value={journalSortBy} 
-                onChange={e => setJournalSortBy(e.target.value)}
-                className="journal-sort-select"
-              >
-                <option value="recent">Most Recent Observation</option>
-                <option value="confidence">Highest AI Confidence</option>
-                <option value="times">Most Frequently Heard</option>
-                <option value="alpha">Species Name (A-Z)</option>
-              </select>
-            </div>
-          </div>
-
-          {/* Species Life List Discovery Grid */}
-          <div className="journal-species-grid">
-            {filteredJournal.map((bird, idx) => (
-              <div key={`${bird.name}-${idx}`} className="species-journal-card card">
-                {/* Photo with Perfect Top-Center Cropping (Faces Prominently Visible) */}
-                <div className="journal-card-media">
-                  <img src={bird.thumbnail} alt={bird.name} className="journal-bird-image" />
-                  <div className="journal-rank-tag">#{idx + 1} Found</div>
-                  <div className="journal-status-tag">{bird.status}</div>
-                </div>
-
-                {/* Card Content with Spaced Proportions */}
-                <div className="journal-card-body">
-                  <div className="journal-card-header-titles">
-                    <h3 className="journal-common-name">{bird.name}</h3>
-                    <p className="journal-sci-name">{bird.sci_name}</p>
-                  </div>
-
-                  <p className="journal-habitat-text">{bird.habitat}</p>
-
-                  {/* Telemetry Stats Grid with Tabular Numbers */}
-                  <div className="journal-telemetry-meta">
-                    <div className="journal-meta-box">
-                      <span className="meta-k">Times Heard</span>
-                      <span className="meta-v highlight">{bird.times_detected} audio log{bird.times_detected > 1 ? 's' : ''}</span>
-                    </div>
-
-                    <div className="journal-meta-box">
-                      <span className="meta-k">Best Match</span>
-                      <span className="meta-v confidence">{bird.best_conf}%</span>
-                    </div>
-
-                    <div className="journal-meta-box">
-                      <span className="meta-k">Singing Chorus</span>
-                      <span className="meta-v chorus">
-                        {bird.chorus_period === 'Dawn Chorus' && <Sunrise size={12} />}
-                        {bird.chorus_period === 'Midday' && <Sun size={12} />}
-                        {bird.chorus_period === 'Dusk Activity' && <Sunset size={12} />}
-                        {bird.chorus_period === 'Night Vocalization' && <Moon size={12} />}
-                        {bird.chorus_period}
-                      </span>
-                    </div>
-
-                    <div className="journal-meta-box">
-                      <span className="meta-k">Last Recorded</span>
-                      <span className="meta-v">
-                        {bird.last_found === 'just now' ? 'Just Now' : new Date(bird.last_found).toLocaleDateString()}
-                      </span>
-                    </div>
-                  </div>
-
-                  {bird.location_name && (
-                    <div className="journal-loc-item">
-                      <MapPin size={12} className="loc-pin" />
-                      <span>{bird.location_name}</span>
-                    </div>
+          {journalList.length > 0 ? (
+            <>
+              {/* Improvised Minimalist Search Bar & Filter Toolbar */}
+              <div className="journal-toolbar-row">
+                <div className="minimal-journal-search-pill">
+                  <Search size={16} className="journal-search-icon" />
+                  <input 
+                    type="text" 
+                    placeholder="Search your life list (e.g. Parakeet, Swallow, Myna, Bulbul)..." 
+                    value={journalQuery}
+                    onChange={e => setJournalQuery(e.target.value)}
+                    className="minimal-journal-search-input"
+                  />
+                  {journalQuery && (
+                    <button className="minimal-journal-clear-btn" onClick={() => setJournalQuery('')}>✕</button>
                   )}
+                </div>
 
-                  {/* Quick Card Action Buttons */}
-                  <div className="journal-card-actions">
-                    <button 
-                      className="journal-action-btn range-btn"
-                      onClick={() => handleViewSpeciesOnMap(bird)}
-                      title="Show global range heatmap overlay on Map"
-                    >
-                      <Globe size={14} />
-                      <span>Show Global Range</span>
-                    </button>
+                <div className="minimal-journal-sort-pill">
+                  <Filter size={14} className="sort-icon" />
+                  <span className="sort-label">Sort:</span>
+                  <select 
+                    value={journalSortBy} 
+                    onChange={e => setJournalSortBy(e.target.value)}
+                    className="journal-sort-select"
+                  >
+                    <option value="recent">Most Recent Observation</option>
+                    <option value="confidence">Highest AI Confidence</option>
+                    <option value="times">Most Frequently Heard</option>
+                    <option value="alpha">Species Name (A-Z)</option>
+                  </select>
+                </div>
+              </div>
 
-                    <button 
-                      className="journal-action-btn avian-ai-btn"
-                      onClick={() => handleDiscussWithAvianAI(bird)}
-                      title="Discuss this species with AvianAI"
-                    >
-                      <MessageSquare size={14} />
-                      <span>Ask AvianAI</span>
-                    </button>
+              {/* Species Life List Discovery Grid */}
+              {filteredJournal.length > 0 ? (
+                <div className="journal-species-grid">
+                  {filteredJournal.map((bird, idx) => (
+                    <div key={`${bird.name}-${idx}`} className="species-journal-card card">
+                      {/* Photo with Perfect Top-Center Cropping (Faces Prominently Visible) */}
+                      <div className="journal-card-media">
+                        <img src={bird.thumbnail} alt={bird.name} className="journal-bird-image" />
+                        <div className="journal-rank-tag">#{idx + 1} Found</div>
+                        <div className="journal-status-tag">{bird.status}</div>
+                      </div>
+
+                      {/* Card Content with Spaced Proportions */}
+                      <div className="journal-card-body">
+                        <div className="journal-card-header-titles">
+                          <h3 className="journal-common-name">{bird.name}</h3>
+                          <p className="journal-sci-name">{bird.sci_name}</p>
+                        </div>
+
+                        <p className="journal-habitat-text">{bird.habitat}</p>
+
+                        {/* Telemetry Stats Grid with Tabular Numbers */}
+                        <div className="journal-telemetry-meta">
+                          <div className="journal-meta-box">
+                            <span className="meta-k">Times Heard</span>
+                            <span className="meta-v highlight">{bird.times_detected} audio log{bird.times_detected > 1 ? 's' : ''}</span>
+                          </div>
+
+                          <div className="journal-meta-box">
+                            <span className="meta-k">Best Match</span>
+                            <span className="meta-v confidence">{bird.best_conf}%</span>
+                          </div>
+
+                          <div className="journal-meta-box">
+                            <span className="meta-k">Singing Chorus</span>
+                            <span className="meta-v chorus">
+                              {bird.chorus_period === 'Dawn Chorus' && <Sunrise size={12} />}
+                              {bird.chorus_period === 'Midday' && <Sun size={12} />}
+                              {bird.chorus_period === 'Dusk Activity' && <Sunset size={12} />}
+                              {bird.chorus_period === 'Night Vocalization' && <Moon size={12} />}
+                              {bird.chorus_period}
+                            </span>
+                          </div>
+
+                          <div className="journal-meta-box">
+                            <span className="meta-k">Last Recorded</span>
+                            <span className="meta-v">
+                              {bird.last_found === 'just now' ? 'Just Now' : new Date(bird.last_found).toLocaleDateString()}
+                            </span>
+                          </div>
+                        </div>
+
+                        {bird.location_name && (
+                          <div className="journal-loc-item">
+                            <MapPin size={12} className="loc-pin" />
+                            <span>{bird.location_name}</span>
+                          </div>
+                        )}
+
+                        {/* Quick Card Action Buttons */}
+                        <div className="journal-card-actions">
+                          <button 
+                            className="journal-action-btn range-btn"
+                            onClick={() => handleViewSpeciesOnMap(bird)}
+                            title="Show global range heatmap overlay on Map"
+                          >
+                            <Globe size={14} />
+                            <span>Show Global Range</span>
+                          </button>
+
+                          <button 
+                            className="journal-action-btn avian-ai-btn"
+                            onClick={() => handleDiscussWithAvianAI(bird)}
+                            title="Discuss this species with AvianAI"
+                          >
+                            <MessageSquare size={14} />
+                            <span>Ask AvianAI</span>
+                          </button>
+                        </div>
+                      </div>
+                    </div>
+                  ))}
+                </div>
+              ) : (
+                <div className="empty-search-container card">
+                  <div className="empty-journal-avatar">
+                    <Search size={28} />
+                  </div>
+                  <h3 className="empty-journal-title">No species matching "{journalQuery}"</h3>
+                  <p className="empty-journal-sub">Try searching with another common name or scientific binomial.</p>
+                  <button className="empty-journal-reset-btn" onClick={() => setJournalQuery('')}>
+                    Clear Search
+                  </button>
+                </div>
+              )}
+
+              {/* Sleek Milestone Progress Teaser at the bottom of the Journal */}
+              <div className="journal-milestones-teaser card" onClick={() => setActiveViewTab('milestones')}>
+                <div className="teaser-left">
+                  <div className="teaser-icon-bubble">
+                    <Award size={18} />
+                  </div>
+                  <div className="teaser-text-group">
+                    <span className="teaser-title">Avian Field Milestones</span>
+                    <span className="teaser-subtitle">
+                      {unlockedBadgesCount} of {badges.length} trophies unlocked • Dawn chorus, acoustic precision & biodiversity milestones
+                    </span>
+                  </div>
+                </div>
+                <div className="teaser-right">
+                  <div className="teaser-progress-track">
+                    <div 
+                      className="teaser-progress-fill" 
+                      style={{ width: `${Math.round((unlockedBadgesCount / badges.length) * 100)}%` }}
+                    />
+                  </div>
+                  <span className="teaser-progress-label">
+                    {Math.round((unlockedBadgesCount / badges.length) * 100)}% Complete
+                  </span>
+                  <div className="teaser-cta-pill">
+                    <span>View All Trophies</span>
+                    <ChevronRight size={14} />
                   </div>
                 </div>
               </div>
-            ))}
-
-            {/* Empty State when no birds logged yet or search returned 0 */}
-            {filteredJournal.length === 0 && (
-              <div className="empty-journal-container card">
+            </>
+          ) : (
+            /* Well-Placed, Centered Empty State for New Birders */
+            <div className="empty-journal-card-wrapper">
+              <div className="empty-journal-hero-card">
                 <div className="empty-journal-avatar">
-                  <Bird size={36} />
+                  <Bird size={32} />
                 </div>
-                {journalQuery ? (
-                  <>
-                    <h3 className="empty-journal-title">No species matching "{journalQuery}"</h3>
-                    <p className="empty-journal-sub">Try searching with another common name or scientific binomial.</p>
-                    <button className="empty-journal-reset-btn" onClick={() => setJournalQuery('')}>
-                      Clear Search
-                    </button>
-                  </>
-                ) : (
-                  <>
-                    <h3 className="empty-journal-title">Your Birder's Life List is Empty</h3>
-                    <p className="empty-journal-sub">
-                      You haven't recorded any bird audio yet. Head to the <strong>Identify</strong> tab, upload or record bird vocalizations, and your personal life list and milestones will populate right here!
-                    </p>
-                    <button className="empty-journal-identify-btn" onClick={() => navigate('/identify')}>
-                      <Compass size={16} />
-                      <span>Go to Audio Identification</span>
-                    </button>
-                  </>
-                )}
-              </div>
-            )}
-          </div>
+                <h3 className="empty-journal-title">Your Birder's Life List is Empty</h3>
+                <p className="empty-journal-sub">
+                  You haven't recorded any bird audio yet. Head to the <strong>Identify</strong> tab, upload or record bird vocalizations, and your personal life list and milestones will populate right here!
+                </p>
+                <button className="empty-journal-identify-btn" onClick={() => navigate('/identify')}>
+                  <Compass size={16} />
+                  <span>Go to Audio Identification</span>
+                </button>
 
-          {/* Sleek Milestone Progress Teaser at the bottom of the Journal */}
-          <div className="journal-milestones-teaser card" onClick={() => setActiveViewTab('milestones')}>
-            <div className="teaser-left">
-              <div className="teaser-icon-bubble">
-                <Award size={18} />
-              </div>
-              <div className="teaser-text-group">
-                <span className="teaser-title">Avian Field Milestones</span>
-                <span className="teaser-subtitle">
-                  {unlockedBadgesCount} of {badges.length} trophies unlocked • Dawn chorus, acoustic precision & biodiversity milestones
-                </span>
+                <div className="empty-journal-steps-pill">
+                  <span className="empty-step">1. Upload bird song</span>
+                  <span className="empty-step-sep">•</span>
+                  <span className="empty-step">2. AI acoustic match</span>
+                  <span className="empty-step-sep">•</span>
+                  <span className="empty-step">3. Life list catalogs here</span>
+                </div>
               </div>
             </div>
-            <div className="teaser-right">
-              <div className="teaser-progress-track">
-                <div 
-                  className="teaser-progress-fill" 
-                  style={{ width: `${Math.round((unlockedBadgesCount / badges.length) * 100)}%` }}
-                />
-              </div>
-              <span className="teaser-progress-label">
-                {Math.round((unlockedBadgesCount / badges.length) * 100)}% Complete
-              </span>
-              <div className="teaser-cta-pill">
-                <span>View All Trophies</span>
-                <ChevronRight size={14} />
-              </div>
-            </div>
-          </div>
+          )}
         </div>
       )}
 
