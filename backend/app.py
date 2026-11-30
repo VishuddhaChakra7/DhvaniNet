@@ -1,4 +1,6 @@
 import os
+import sys
+import traceback
 import tempfile
 import torch
 import base64
@@ -16,6 +18,11 @@ from flask_cors import CORS
 from dotenv import load_dotenv
 from functools import wraps
 from supabase import create_client, Client
+
+# Ensure backend root directory is in sys.path for robust submodule resolution
+BASE_DIR = os.path.dirname(os.path.abspath(__file__))
+if BASE_DIR not in sys.path:
+    sys.path.insert(0, BASE_DIR)
 
 from utils.audio import preprocess_audio
 from utils.cnn_predict import load_cnn_model, predict_cnn
@@ -190,8 +197,8 @@ def predict():
       
       # Retrieve settings parameters from client request body/form
       colormap_name = request.form.get("colormap", "VIRIDIS")
-      cnn_weight = float(request.form.get("cnn_weight", 0.7))
-      proto_weight = float(request.form.get("proto_weight", 0.3))
+      cnn_weight = float(request.form.get("cnn_weight", hybrid_config.get("cnn_weight", 0.7)))
+      proto_weight = float(request.form.get("proto_weight", hybrid_config.get("prototype_weight", 0.3)))
 
       # Preprocess
       mel_db_tensor = preprocess_audio(temp_path)
@@ -213,12 +220,12 @@ def predict():
           cnn_results=cnn_results,
           proto_results=proto_results,
           bird_info=bird_info,
-          cnn_weight=hybrid_config["cnn_weight"],
-          proto_weight=hybrid_config["prototype_weight"],
+          cnn_weight=cnn_weight,
+          proto_weight=proto_weight,
           cnn_temperature=hybrid_config["cnn_temperature"],
           proto_temperature=hybrid_config["prototype_temperature"],
           all_labels=all_labels,
-    )
+      )
       
       # Localize target prototype in audio
       label_to_idx = {v: k for k, v in idx_to_label.items()}
@@ -967,7 +974,7 @@ def get_species_range_info():
                         bio = wdata.get("extract")
                     if thumbnail and bio:
                         break
-            except Exception as we:
+            except Exception:
                 continue
 
         # 5. Check if species exists in local prototype library
@@ -1178,7 +1185,6 @@ def chat_explorer():
             })
 
         genai_client = genai.Client(api_key=gemini_api_key)
-        MODEL_NAME = "gemini-3.8-flash"
 
         # Format conversation context
         system_instruction = """
