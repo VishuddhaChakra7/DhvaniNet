@@ -21,7 +21,8 @@ const HotspotModal = ({
   hotspot, 
   onClose, 
   onToggleRangeMap, 
-  activeRangeSpecies 
+  activeRangeSpecies,
+  isRangeVisible = true 
 }) => {
   const navigate = useNavigate();
   const [sightings, setSightings] = useState([]);
@@ -70,13 +71,18 @@ const HotspotModal = ({
   };
 
   const filteredSightings = sightings.filter(s => 
-    s.species_name?.toLowerCase().includes(filterQuery.toLowerCase()) ||
+    (s.common_name || s.species_name)?.toLowerCase().includes(filterQuery.toLowerCase()) ||
     s.sci_name?.toLowerCase().includes(filterQuery.toLowerCase())
   );
 
+  const isCurrentRangeActive = (
+    activeRangeSpecies?.taxon_key === birdDetail?.taxon_key || 
+    activeRangeSpecies?.name === (selectedBird?.common_name || selectedBird?.species_name)
+  ) && isRangeVisible;
+
   return (
-    <div className="hotspot-modal-backdrop" onClick={onClose}>
-      <div className="hotspot-drawer-card" onClick={e => e.stopPropagation()}>
+    <div className="hotspot-side-panel-wrapper">
+      <div className={`hotspot-drawer-card ${selectedBird ? 'expanded' : ''}`}>
         {/* Drawer Header */}
         <div className="hotspot-drawer-header">
           <div className="hotspot-badge-tag">
@@ -150,7 +156,7 @@ const HotspotModal = ({
                       onClick={() => handleSelectBird(sp)}
                     >
                       <div className="bird-row-info">
-                        <span className="bird-common-name">{sp.species_name}</span>
+                        <span className="bird-common-name">{sp.common_name || sp.species_name}</span>
                         {sp.sci_name && <span className="bird-sci-name">{sp.sci_name}</span>}
                       </div>
 
@@ -194,12 +200,12 @@ const HotspotModal = ({
                         className="species-detail-photo"
                       />
                       <div className="species-photo-caption">
-                        <span>{selectedBird.species_name}</span>
+                        <span>{selectedBird.common_name || selectedBird.species_name}</span>
                       </div>
                     </div>
 
                     <div className="species-card-text">
-                      <h3 className="card-bird-name">{selectedBird.species_name}</h3>
+                      <h3 className="card-bird-name">{selectedBird.common_name || selectedBird.species_name}</h3>
                       <p className="card-bird-sci">{selectedBird.sci_name || birdDetail?.scientific_name}</p>
 
                       <div className="species-meta-badges">
@@ -222,12 +228,12 @@ const HotspotModal = ({
                         {/* Global Range Heatmap Button */}
                         {birdDetail?.range_tile_url && (
                           <button 
-                            className={`action-btn-primary range-btn ${activeRangeSpecies?.name === selectedBird.species_name ? 'active-range' : ''}`}
+                            className={`action-btn-primary range-btn ${isCurrentRangeActive ? 'active-range' : ''}`}
                             onClick={() => onToggleRangeMap(birdDetail)}
                           >
                             <Globe size={15} />
                             <span>
-                              {activeRangeSpecies?.name === selectedBird.species_name 
+                              {isCurrentRangeActive 
                                 ? 'Hide Range Map' 
                                 : 'Show Global Range Map'}
                             </span>

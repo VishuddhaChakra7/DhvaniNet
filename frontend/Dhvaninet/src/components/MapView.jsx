@@ -14,7 +14,8 @@ import {
   ChevronDown,
   Flame,
   Globe,
-  Layers
+  Layers,
+  X
 } from 'lucide-react';
 import { 
   getMapSightings, 
@@ -23,7 +24,6 @@ import {
   getSpeciesList 
 } from '../services/api';
 import HotspotModal from './HotspotModal';
-import HotspotPopupCard from './HotspotPopupCard';
 import './MapView.css';
 
 // Default initial location: Bangalore, India (or Central Park NYC fallback)
@@ -59,9 +59,8 @@ const MapView = ({ species, standalone = false }) => {
   // Modals & Active Selections
   const [activePopupData, setActivePopupData] = useState(null);
   const [activeHotspot, setActiveHotspot] = useState(null);
-  const [selectedHotspotPopup, setSelectedHotspotPopup] = useState(null);
   const [activeRangeSpecies, setActiveRangeSpecies] = useState(null);
-  const [showScaleLegend, setShowScaleLegend] = useState(true);
+  const [rangeMapVisible, setRangeMapVisible] = useState(true);
 
   // 1. Fetch species taxonomy for autocomplete
   useEffect(() => {
@@ -143,9 +142,7 @@ const MapView = ({ species, standalone = false }) => {
         properties: {
           locId: h.locId,
           locName: h.locName,
-          subnational2Name: h.subnational2Name || 'Bengaluru Urban, IN-KA',
-          numSpeciesAllTime: Number(h.numSpeciesAllTime) || 50,
-          numChecklistsAllTime: Number(h.numChecklistsAllTime) || Math.round((Number(h.numSpeciesAllTime) || 50) * 2.2),
+          numSpeciesAllTime: h.numSpeciesAllTime || 50,
           latestObsDt: h.latestObsDt || 'Recent',
           lat: h.lat,
           lng: h.lng
@@ -166,6 +163,7 @@ const MapView = ({ species, standalone = false }) => {
       if (map.getLayer('species-range-layer')) map.removeLayer('species-range-layer');
       if (map.getSource('species-range-source')) map.removeSource('species-range-source');
       setActiveRangeSpecies(null);
+      setRangeMapVisible(true);
       return;
     }
 
@@ -186,12 +184,37 @@ const MapView = ({ species, standalone = false }) => {
       id: 'species-range-layer',
       type: 'raster',
       source: 'species-range-source',
+      layout: {
+        'visibility': 'visible'
+      },
       paint: {
         'raster-opacity': 0.75
       }
     }, 'hotspot-clusters');
 
     setActiveRangeSpecies(speciesDetail);
+    setRangeMapVisible(true);
+  };
+
+  // 1-Click Hide/Show Toggle on the Active Range Map Layer
+  const handleToggleRangeVisibility = () => {
+    if (!mapInstance.current || !mapLoadedRef.current || !activeRangeSpecies) return;
+    const map = mapInstance.current;
+    if (!map.getLayer('species-range-layer')) return;
+    const currentVis = map.getLayoutProperty('species-range-layer', 'visibility') || 'visible';
+    const nextVis = currentVis === 'visible' ? 'none' : 'visible';
+    map.setLayoutProperty('species-range-layer', 'visibility', nextVis);
+    setRangeMapVisible(nextVis === 'visible');
+  };
+
+  // 1-Click Dismiss / Clear Range Map Layer
+  const handleClearRangeMap = () => {
+    if (!mapInstance.current || !mapLoadedRef.current) return;
+    const map = mapInstance.current;
+    if (map.getLayer('species-range-layer')) map.removeLayer('species-range-layer');
+    if (map.getSource('species-range-source')) map.removeSource('species-range-source');
+    setActiveRangeSpecies(null);
+    setRangeMapVisible(true);
   };
 
   // 2. Initialize Clean 2D Map with WebGL GeoJSON layers
@@ -235,23 +258,8 @@ const MapView = ({ species, standalone = false }) => {
         source: 'ebird-hotspots',
         filter: ['has', 'point_count'],
         paint: {
-          'circle-color': [
-            'step',
-            ['get', 'point_count'],
-            '#22c55e',
-            10, '#84cc16',
-            25, '#eab308',
-            50, '#ea580c',
-            100, '#dc2626'
-          ],
-          'circle-radius': [
-            'step',
-            ['get', 'point_count'],
-            18,
-            10, 22,
-            25, 26,
-            50, 32
-          ],
+          'circle-color': '#f59e0b', // warm amber for hotspots
+          'circle-radius': 22,
           'circle-stroke-width': 2.5,
           'circle-stroke-color': '#ffffff'
         }
@@ -263,7 +271,7 @@ const MapView = ({ species, standalone = false }) => {
         source: 'ebird-hotspots',
         filter: ['has', 'point_count'],
         layout: {
-          'text-field': '{point_count_abbreviated}',
+          'text-field': '🔥 {point_count_abbreviated}',
           'text-size': 12,
           'text-font': ['DIN Offc Pro Bold', 'Arial Unicode MS Bold']
         },
@@ -272,34 +280,29 @@ const MapView = ({ species, standalone = false }) => {
         }
       });
 
-      // Individual Hotspot Pin - Styled with eBird's 8-Tier Species Observed Spectrum
+      // Individual Hotspot Pin
       map.addLayer({
         id: 'unclustered-hotspot',
         type: 'circle',
         source: 'ebird-hotspots',
         filter: ['!', ['has', 'point_count']],
         paint: {
-          'circle-color': [
-            'step',
-            ['get', 'numSpeciesAllTime'],
-            '#0ea5e9', // 0-50 species (Cyan / Blue)
-            50, '#22c55e', // 50-100 (Green)
-            100, '#84cc16', // 100-150 (Lime Green, e.g. Ulsoor Kere = 120)
-            150, '#eab308', // 150-200 (Yellow)
-            200, '#f59e0b', // 200-250 (Amber)
-            250, '#ea580c', // 250-300 (Deep Orange)
-            300, '#dc2626', // 300-400 (Red)
-            400, '#991b1b'  // 400+ (Dark Crimson)
-          ],
-          'circle-radius': [
-            'interpolate', ['linear'], ['zoom'],
-            8, 5,
-            11, 8,
-            14, 12,
-            17, 16
-          ],
-          'circle-stroke-width': 2.5,
+          'circle-color': '#f59e0b',
+          'circle-radius': 11,
+          'circle-stroke-width': 3,
           'circle-stroke-color': '#ffffff'
+        }
+      });
+
+      map.addLayer({
+        id: 'hotspot-icon-label',
+        type: 'symbol',
+        source: 'ebird-hotspots',
+        filter: ['!', ['has', 'point_count']],
+        layout: {
+          'text-field': '🔥',
+          'text-size': 11,
+          'text-allow-overlap': true
         }
       });
 
@@ -315,12 +318,12 @@ const MapView = ({ species, standalone = false }) => {
         });
       });
 
-      // Click on Individual Hotspot -> Open Hotspot Quick Popup Card (Image 2)
+      // Click on Individual Hotspot -> Open Hotspot Drawer
       map.on('click', 'unclustered-hotspot', (e) => {
         if (!e.features || !e.features[0]) return;
         const props = e.features[0].properties;
         const coords = e.features[0].geometry.coordinates;
-        setSelectedHotspotPopup({
+        setActiveHotspot({
           ...props,
           lat: coords[1],
           lng: coords[0]
@@ -727,12 +730,6 @@ const MapView = ({ species, standalone = false }) => {
             <span>Recordings ({userDetections.length})</span>
           </div>
         )}
-        {activeRangeSpecies && (
-          <div className="legend-item range-active-badge">
-            <Globe size={12} />
-            <span>Range Map: {activeRangeSpecies.name}</span>
-          </div>
-        )}
         {isLoading && (
           <div className="map-loading-indicator">
             <RotateCw size={13} className="spinning" />
@@ -741,48 +738,48 @@ const MapView = ({ species, standalone = false }) => {
         )}
       </div>
 
-      {/* eBird Species Observed Color Ramp Legend (Matching Image 1) */}
-      {showHotspots && (
-        <div className={`ebird-scale-legend ${showScaleLegend ? 'open' : 'collapsed'}`}>
-          <div className="scale-legend-header" onClick={() => setShowScaleLegend(!showScaleLegend)}>
-            <span className="scale-title">SPECIES OBSERVED</span>
-            <span className="scale-toggle">{showScaleLegend ? '▾' : '▸'}</span>
-          </div>
-          {showScaleLegend && (
-            <div className="scale-gradient-list">
-              <div className="scale-item"><span className="scale-swatch" style={{ background: '#991b1b' }}></span><span>300+</span></div>
-              <div className="scale-item"><span className="scale-swatch" style={{ background: '#ea580c' }}></span><span>250 - 300</span></div>
-              <div className="scale-item"><span className="scale-swatch" style={{ background: '#f59e0b' }}></span><span>200 - 250</span></div>
-              <div className="scale-item"><span className="scale-swatch" style={{ background: '#eab308' }}></span><span>150 - 200</span></div>
-              <div className="scale-item"><span className="scale-swatch" style={{ background: '#84cc16' }}></span><span>100 - 150</span></div>
-              <div className="scale-item"><span className="scale-swatch" style={{ background: '#22c55e' }}></span><span>50 - 100</span></div>
-              <div className="scale-item"><span className="scale-swatch" style={{ background: '#0ea5e9' }}></span><span>0 - 50</span></div>
+      {/* Dedicated Floating Range Map Controller Bar */}
+      {activeRangeSpecies && (
+        <div className="map-range-controller-bar">
+          <div className="range-bar-badge">
+            <Globe size={16} className="range-globe-icon" />
+            <div className="range-bar-text">
+              <span className="range-bar-title">Global Range</span>
+              <span className="range-bar-species">
+                {activeRangeSpecies.common_name || activeRangeSpecies.name}
+              </span>
             </div>
-          )}
+          </div>
+
+          <div className="range-bar-actions">
+            <button 
+              className={`range-pill-btn ${rangeMapVisible ? 'active' : ''}`}
+              onClick={handleToggleRangeVisibility}
+              title={rangeMapVisible ? "Hide range overlay from map" : "Show range overlay on map"}
+            >
+              {rangeMapVisible ? <Eye size={14} /> : <EyeOff size={14} />}
+              <span>{rangeMapVisible ? 'Hide' : 'Show'}</span>
+            </button>
+
+            <button 
+              className="range-pill-close"
+              onClick={handleClearRangeMap}
+              title="Turn off range map"
+            >
+              <X size={15} />
+            </button>
+          </div>
         </div>
       )}
 
-      {/* Hotspot Quick Inspection Card (Matches eBird Image 2) */}
-      {selectedHotspotPopup && !activeHotspot && (
-        <div className="hotspot-popup-backdrop" onClick={() => setSelectedHotspotPopup(null)}>
-          <HotspotPopupCard 
-            hotspot={selectedHotspotPopup}
-            onClose={() => setSelectedHotspotPopup(null)}
-            onViewDetails={(spot) => {
-              setSelectedHotspotPopup(null);
-              setActiveHotspot(spot);
-            }}
-          />
-        </div>
-      )}
-
-      {/* Hotspot Multi-Sighting Checklist Drawer */}
+      {/* Hotspot Multi-Sighting Checklist Side Panel */}
       {activeHotspot && (
         <HotspotModal 
           hotspot={activeHotspot}
           onClose={() => setActiveHotspot(null)}
           onToggleRangeMap={handleToggleRangeMap}
           activeRangeSpecies={activeRangeSpecies}
+          isRangeVisible={rangeMapVisible}
         />
       )}
 
