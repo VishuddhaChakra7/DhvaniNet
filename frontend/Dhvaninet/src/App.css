@@ -101,18 +101,29 @@
 
 /* Map & General Pages */
 .map-view-page {
-  padding: 32px;
-  height: 100%;
+  padding: 0;
+  margin: 0;
+  width: 100%;
+  height: 100vh;
   display: flex;
   flex-direction: column;
+  overflow: hidden;
+  border: none;
+}
+
+.main-content:has(.map-view-page) {
+  overflow: hidden;
 }
 
 .fullscreen-map {
   flex: 1;
-  min-height: 500px;
+  width: 100%;
+  height: 100%;
   padding: 0;
+  margin: 0;
   overflow: hidden;
-  box-shadow: var(--shadow-md);
+  box-shadow: none;
+  border: none;
 }
 
 /* Loading & Empty States */
