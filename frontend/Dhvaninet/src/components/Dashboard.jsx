@@ -20,14 +20,11 @@ import {
   ExternalLink,
   Globe,
   MessageSquare,
-  ChevronRight,
   CheckCircle2,
   Lock,
   Filter,
-  RotateCcw,
   BookOpen,
-  Compass,
-  Layers
+  Compass
 } from 'lucide-react';
 import {
   Chart as ChartJS,
@@ -43,7 +40,7 @@ import {
   Legend,
 } from 'chart.js';
 import { Line, Doughnut, Bar } from 'react-chartjs-2';
-import { DEMO_FIELD_RECORDINGS, SPECIES_INFO_MAP } from '../services/mockData';
+import { SPECIES_INFO_MAP } from '../services/mockData';
 import './Dashboard.css';
 
 ChartJS.register(
@@ -74,53 +71,42 @@ const StatCard = ({ title, value, icon, color, active, onClick, subtitle }) => (
   </div>
 );
 
-// Helper to categorize time into ecological chorus periods
+// Categorize observation timestamp into ecological chorus periods
 const getTimeOfDayCategory = (timeStr) => {
   if (!timeStr || timeStr === 'just now') return 'Dawn Chorus';
   const d = new Date(timeStr);
   if (isNaN(d.getTime())) return 'Dawn Chorus';
   const h = d.getHours();
-  if (h >= 5 && h < 12) return 'Dawn Chorus';
-  if (h >= 12 && h < 17) return 'Midday';
-  if (h >= 17 && h < 21) return 'Dusk Activity';
+  if (h >= 5 && h < 11) return 'Dawn Chorus';
+  if (h >= 11 && h < 17) return 'Midday';
+  if (h >= 17 && h < 20) return 'Dusk Activity';
   return 'Night Vocalization';
 };
 
 const Dashboard = ({ fullPage, history = [] }) => {
   const navigate = useNavigate();
 
-  // Primary view tabs: 'journal' (Bird Detection Journal) or 'insights' (Telemetry & Charts)
+  // Primary view tabs: 'journal' (Birder's Journal & Life List) or 'insights' (Telemetry & Charts)
   const [activeViewTab, setActiveViewTab] = useState('journal');
   
   // Metric toggle for line chart in insights tab
   const [activeMetricTab, setActiveMetricTab] = useState('detections');
-  
-  // Allow user to toggle rich demo data if their own account history is empty
-  const [useDemoData, setUseDemoData] = useState(history.length === 0);
 
   // Journal search & sort state
   const [journalQuery, setJournalQuery] = useState('');
   const [journalSortBy, setJournalSortBy] = useState('recent'); // recent, confidence, times, alpha
 
-  // Active dataset: either live user history or demo telemetry
-  const activeHistory = useMemo(() => {
-    if (useDemoData) {
-      return history.length > 0 ? [...history, ...DEMO_FIELD_RECORDINGS] : DEMO_FIELD_RECORDINGS;
-    }
-    return history;
-  }, [useDemoData, history]);
-
-  // 1. Calculate Real Stats from Active Dataset
-  const totalDetections = activeHistory.length;
+  // 1. Calculate Real Stats from User History (NO FAKE / DUMMY DATA)
+  const totalDetections = history.length;
   
-  const rawSpeciesList = activeHistory
+  const rawSpeciesList = history
     .map(item => item.bird)
     .filter(b => b && b !== 'Unknown' && b !== 'Unknown Species');
     
   const uniqueSpecies = new Set(rawSpeciesList).size;
 
   const avgConfidence = totalDetections > 0
-    ? Math.round(activeHistory.reduce((sum, item) => sum + (item.conf || 0), 0) / totalDetections)
+    ? Math.round(history.reduce((sum, item) => sum + (item.conf || 0), 0) / totalDetections)
     : 0;
 
   const biodiversityScore = totalDetections > 0
@@ -128,28 +114,30 @@ const Dashboard = ({ fullPage, history = [] }) => {
     : 0.0;
 
   // Ecosystem Health status mapping
-  let healthStatus = "Low Data";
-  let healthClass = "status-critical";
+  let healthStatus = "No Data Yet";
+  let healthClass = "status-neutral";
   
-  if (biodiversityScore > 0 && biodiversityScore <= 3.0) {
-    healthStatus = "Critical";
-    healthClass = "status-critical";
-  } else if (biodiversityScore > 3.0 && biodiversityScore <= 6.0) {
-    healthStatus = "Moderate";
-    healthClass = "status-warning";
-  } else if (biodiversityScore > 6.0 && biodiversityScore <= 8.5) {
-    healthStatus = "Good";
-    healthClass = "status-good";
-  } else if (biodiversityScore > 8.5) {
-    healthStatus = "Excellent";
-    healthClass = "status-good";
+  if (totalDetections > 0) {
+    if (biodiversityScore <= 3.0) {
+      healthStatus = "Critical";
+      healthClass = "status-critical";
+    } else if (biodiversityScore <= 6.0) {
+      healthStatus = "Moderate";
+      healthClass = "status-warning";
+    } else if (biodiversityScore <= 8.5) {
+      healthStatus = "Good";
+      healthClass = "status-good";
+    } else {
+      healthStatus = "Excellent";
+      healthClass = "status-good";
+    }
   }
 
-  // 2. Aggregate Birder's Journal (Life List of Birds Discovered)
+  // 2. Aggregate Birder's Journal (Life List of Birds Discovered) from real history
   const journalList = useMemo(() => {
     const speciesMap = new Map();
 
-    activeHistory.forEach(item => {
+    history.forEach(item => {
       const name = item.bird;
       if (!name || name === 'Unknown' || name === 'Unknown Species') return;
 
@@ -160,7 +148,7 @@ const Dashboard = ({ fullPage, history = [] }) => {
           name,
           sci_name: item.sci_name || metadata.sci_name || 'Aves sp.',
           thumbnail: item.thumbnail || metadata.thumbnail || 'https://images.unsplash.com/photo-1444464666168-49d633b86797?w=600&auto=format&fit=crop&q=80',
-          habitat: metadata.habitat || 'Forests, woodlands, and urban nature reserves',
+          habitat: metadata.habitat || 'Forests, wetlands, woodlands, and urban reserves',
           status: metadata.status || 'Least Concern (LC)',
           first_found: item.time,
           last_found: item.time,
@@ -187,7 +175,7 @@ const Dashboard = ({ fullPage, history = [] }) => {
     });
 
     return Array.from(speciesMap.values());
-  }, [activeHistory]);
+  }, [history]);
 
   // 3. Filter & Sort Journal
   const filteredJournal = useMemo(() => {
@@ -210,80 +198,150 @@ const Dashboard = ({ fullPage, history = [] }) => {
     return list;
   }, [journalList, journalQuery, journalSortBy]);
 
-  // 4. Calculate Badges & Achievements
+  // 4. Calculate Meaningful Avian Milestones
   const badges = useMemo(() => {
-    const totalCount = activeHistory.length;
+    const totalCount = history.length;
     const uniqueCount = journalList.length;
 
-    const hasDawn = activeHistory.some(item => {
-      const d = new Date(item.time);
-      const h = d.getHours();
+    // Dawn chorus (5am - 10:59am)
+    const dawnCount = history.filter(item => {
+      const h = new Date(item.time).getHours();
       return !isNaN(h) && h >= 5 && h < 11;
+    }).length;
+
+    // Midday (11am - 4:59pm)
+    const middayCount = history.filter(item => {
+      const h = new Date(item.time).getHours();
+      return !isNaN(h) && h >= 11 && h < 17;
+    }).length;
+
+    // Dusk (5pm - 7:59pm)
+    const duskCount = history.filter(item => {
+      const h = new Date(item.time).getHours();
+      return !isNaN(h) && h >= 17 && h < 20;
+    }).length;
+
+    // Nocturnal (8pm - 4:59am or owl/nightjar species)
+    const hasNight = history.some(item => {
+      const h = new Date(item.time).getHours();
+      const isNightHour = !isNaN(h) && (h >= 20 || h < 5);
+      const isNightBird = ['owl', 'owlet', 'nightjar', 'frogmouth'].some(n => (item.bird || '').toLowerCase().includes(n));
+      return isNightHour || isNightBird;
     });
 
-    const hasNight = activeHistory.some(item => {
-      const d = new Date(item.time);
-      const h = d.getHours();
-      return !isNaN(h) && (h >= 19 || h < 5);
-    });
+    // High confidence matches
+    const has90Conf = history.some(item => (item.conf || 0) >= 90);
+    const has95Conf = history.some(item => (item.conf || 0) >= 95);
 
-    const hasPinpoint = activeHistory.some(item => (item.conf || 0) >= 90);
-
+    // Raptor species (Kites, Hawks, Falcons, Harriers, Eagles, Shikra)
     const hasRaptor = journalList.some(b => 
-      ['black kite', 'brahminy kite', 'shikra', 'eagle', 'hawk', 'falcon', 'harrier', 'kite'].some(r => b.name.toLowerCase().includes(r))
+      ['kite', 'hawk', 'falcon', 'harrier', 'eagle', 'shikra', 'kestrel', 'buzzard'].some(r => b.name.toLowerCase().includes(r))
+    );
+
+    // Wetland / Waterbirds (Herons, Egrets, Bitterns, Cormorants, Kingfishers, Swallows, Ducks)
+    const hasWaterbird = journalList.some(b => 
+      ['heron', 'egret', 'bittern', 'cormorant', 'darter', 'kingfisher', 'swallow', 'duck', 'moorhen', 'teal', 'grebe'].some(w => b.name.toLowerCase().includes(w))
     );
 
     return [
       {
         id: 'first_find',
-        title: 'First Encounter',
+        title: 'First Note',
         desc: 'Recorded and identified your very first wild bird sound',
         icon: '🎵',
         unlocked: totalCount >= 1,
-        progress: totalCount >= 1 ? 'Unlocked' : '0 / 1'
+        progress: totalCount >= 1 ? 'Unlocked' : `${totalCount} / 1`
       },
       {
         id: 'dawn_chorus',
-        title: 'Dawn Chorus Master',
-        desc: 'Captured avian vocalizations during the morning chorus (5am - 11am)',
+        title: 'Dawn Chorus Sentinel',
+        desc: 'Logged 2 or more birds singing during the early morning chorus (5am - 11am)',
         icon: '🌅',
-        unlocked: hasDawn,
-        progress: hasDawn ? 'Unlocked' : 'Listen 5am-11am'
+        unlocked: dawnCount >= 2,
+        progress: dawnCount >= 2 ? 'Unlocked' : `${dawnCount} / 2 Calls`
       },
       {
-        id: 'pinpoint_ear',
-        title: 'Pinpoint Ear',
-        desc: 'Achieved an acoustic classification certainty of 90% or higher',
+        id: 'midday_forager',
+        title: 'Midday Forager',
+        desc: 'Captured avian vocalizations during peak daylight hours (11am - 5pm)',
+        icon: '☀️',
+        unlocked: middayCount >= 1,
+        progress: middayCount >= 1 ? 'Unlocked' : `${middayCount} / 1 Call`
+      },
+      {
+        id: 'twilight_roost',
+        title: 'Twilight Roost',
+        desc: 'Recorded evening bird calls and roosting vocalizations (5pm - 8pm)',
+        icon: '🌇',
+        unlocked: duskCount >= 1,
+        progress: duskCount >= 1 ? 'Unlocked' : `${duskCount} / 1 Call`
+      },
+      {
+        id: 'night_owl',
+        title: 'Nocturnal Observer',
+        desc: 'Detected an owl or nocturnal bird vocalization after dark (8pm - 5am)',
+        icon: '🦉',
+        unlocked: hasNight,
+        progress: hasNight ? 'Unlocked' : 'Record past 8pm'
+      },
+      {
+        id: 'precision_90',
+        title: 'Acoustic Precision',
+        desc: 'Achieved an AI classification certainty of 90% or higher',
         icon: '🎯',
-        unlocked: hasPinpoint,
-        progress: hasPinpoint ? 'Unlocked' : 'Target: 90%+'
+        unlocked: has90Conf,
+        progress: has90Conf ? 'Unlocked' : 'Target: 90%+'
       },
       {
-        id: 'biodiversity_champ',
+        id: 'precision_95',
+        title: 'Master Ear',
+        desc: 'Achieved an exceptional acoustic certainty of 95% or higher',
+        icon: '💎',
+        unlocked: has95Conf,
+        progress: has95Conf ? 'Unlocked' : 'Target: 95%+'
+      },
+      {
+        id: 'biodiversity_5',
         title: 'Biodiversity Explorer',
-        desc: 'Discovered and logged 5 or more unique bird species in your journal',
+        desc: 'Identified and cataloged 5 unique bird species in your life list',
         icon: '🌿',
         unlocked: uniqueCount >= 5,
         progress: `${Math.min(uniqueCount, 5)} / 5 Species`
       },
       {
-        id: 'sky_sentinel',
-        title: 'Sky Sentinel',
-        desc: 'Identified a raptor or bird of prey in your acoustic logs',
-        icon: '🦅',
-        unlocked: hasRaptor,
-        progress: hasRaptor ? 'Unlocked' : 'Find a Kite/Falcon'
+        id: 'life_list_10',
+        title: 'Avian Naturalist',
+        desc: 'Identified and cataloged 10 unique bird species in your life list',
+        icon: '🏆',
+        unlocked: uniqueCount >= 10,
+        progress: `${Math.min(uniqueCount, 10)} / 10 Species`
       },
       {
-        id: 'night_owl',
-        title: 'Night Owl',
-        desc: 'Detected nocturnal bird vocalizations after dusk (7pm - 5am)',
-        icon: '🦉',
-        unlocked: hasNight,
-        progress: hasNight ? 'Unlocked' : 'Record past 7pm'
+        id: 'sky_sentinel',
+        title: 'Sky Sentinel (Raptor)',
+        desc: 'Identified a raptor or bird of prey (Kite, Falcon, Hawk, Eagle)',
+        icon: '🦅',
+        unlocked: hasRaptor,
+        progress: hasRaptor ? 'Unlocked' : 'Find a Kite or Falcon'
+      },
+      {
+        id: 'wetland_observer',
+        title: 'Wetland Sentinel',
+        desc: 'Identified a waterbird or wetland species (Heron, Egret, Kingfisher)',
+        icon: '💧',
+        unlocked: hasWaterbird,
+        progress: hasWaterbird ? 'Unlocked' : 'Find a Heron or Egret'
+      },
+      {
+        id: 'century_club',
+        title: 'Bioacoustic Tracker',
+        desc: 'Accumulated 10 or more total audio sound classifications',
+        icon: '💯',
+        unlocked: totalCount >= 10,
+        progress: `${Math.min(totalCount, 10)} / 10 Logs`
       }
     ];
-  }, [activeHistory, journalList]);
+  }, [history, journalList]);
 
   const unlockedBadgesCount = badges.filter(b => b.unlocked).length;
 
@@ -299,7 +357,7 @@ const Dashboard = ({ fullPage, history = [] }) => {
       labels.push(monthNames[d.getMonth()]);
     }
     
-    activeHistory.forEach(item => {
+    history.forEach(item => {
       if (!item.time) return;
       const d = new Date(item.time);
       let monthIndex = -1;
@@ -378,7 +436,7 @@ const Dashboard = ({ fullPage, history = [] }) => {
 
     if (labels.length === 0) {
       return {
-        labels: ["No Detections"],
+        labels: ["No Classifications"],
         datasets: [{
           data: [1],
           backgroundColor: ['rgba(226, 232, 240, 0.6)'],
@@ -392,12 +450,12 @@ const Dashboard = ({ fullPage, history = [] }) => {
       datasets: [{
         data: dataValues,
         backgroundColor: [
-          '#f59e0b', // amber
-          '#10b981', // emerald
-          '#3b82f6', // blue
-          '#8b5cf6', // purple
-          '#ec4899', // rose
-          '#94a3b8'  // slate
+          '#f59e0b',
+          '#10b981',
+          '#3b82f6',
+          '#8b5cf6',
+          '#ec4899',
+          '#94a3b8'
         ],
         borderWidth: 2,
         borderColor: '#ffffff'
@@ -409,7 +467,7 @@ const Dashboard = ({ fullPage, history = [] }) => {
   const getTimeOfDayData = () => {
     const times = { morning: 0, afternoon: 0, evening: 0, night: 0 };
     
-    activeHistory.forEach(item => {
+    history.forEach(item => {
       if (!item.time || item.time === 'just now') {
         times.morning++;
         return;
@@ -422,11 +480,11 @@ const Dashboard = ({ fullPage, history = [] }) => {
       }
       
       const hour = date.getHours();
-      if (hour >= 5 && hour < 12) {
+      if (hour >= 5 && hour < 11) {
         times.morning++;
-      } else if (hour >= 12 && hour < 17) {
+      } else if (hour >= 11 && hour < 17) {
         times.afternoon++;
-      } else if (hour >= 17 && hour < 21) {
+      } else if (hour >= 17 && hour < 20) {
         times.evening++;
       } else {
         times.night++;
@@ -434,15 +492,15 @@ const Dashboard = ({ fullPage, history = [] }) => {
     });
 
     return {
-      labels: ['Dawn Chorus (5am-12pm)', 'Midday (12pm-5pm)', 'Dusk (5pm-9pm)', 'Night (9pm-5am)'],
+      labels: ['Dawn Chorus (5am-11am)', 'Midday (11am-5pm)', 'Dusk (5pm-8pm)', 'Night (8pm-5am)'],
       datasets: [{
         label: 'Acoustic Detections',
         data: [times.morning, times.afternoon, times.evening, times.night],
         backgroundColor: [
-          'rgba(245, 158, 11, 0.75)', // amber dawn
-          'rgba(249, 115, 22, 0.75)', // orange midday
-          'rgba(139, 92, 246, 0.75)', // purple dusk
-          'rgba(59, 130, 246, 0.75)'  // blue night
+          'rgba(245, 158, 11, 0.8)',
+          'rgba(249, 115, 22, 0.8)',
+          'rgba(139, 92, 246, 0.8)',
+          'rgba(59, 130, 246, 0.8)'
         ],
         borderRadius: 8,
         borderWidth: 0
@@ -523,14 +581,17 @@ const Dashboard = ({ fullPage, history = [] }) => {
     cutout: '68%'
   };
 
-  // Navigate to MapView with species focused
+  // Navigate to MapView with species focused AND automatically activate Global Range Map
   const handleViewSpeciesOnMap = (bird) => {
     navigate('/map', {
       state: {
         species: {
           name: bird.name,
-          code: bird.name.toLowerCase().replace(/\s+/g, '_')
-        }
+          sci_name: bird.sci_name,
+          code: bird.name.toLowerCase().replace(/\s+/g, '_'),
+          showRange: true
+        },
+        showRange: true
       }
     });
   };
@@ -546,16 +607,12 @@ const Dashboard = ({ fullPage, history = [] }) => {
 
   return (
     <div className={`dashboard-container ${fullPage ? 'full-page' : ''}`}>
-      {/* Header with Title and Mode Switchers */}
+      {/* Sleek, Minimalist Header with Well-Spaced Typography (No Yellow Badge) */}
       <header className="dashboard-header-bar">
         <div className="header-left">
-          <div className="header-badge">
-            <Compass size={14} className="header-badge-icon" />
-            <span>Ecological Telemetry & Life List</span>
-          </div>
           <h1 className="dashboard-title">Avian Insights & Detection Journal</h1>
           <p className="dashboard-subtitle">
-            Track acoustic biodiversity, review your bird discoveries, and explore your life list.
+            Acoustic biodiversity telemetry, personal field discoveries, and your wild bird life list.
           </p>
         </div>
 
@@ -577,36 +634,26 @@ const Dashboard = ({ fullPage, history = [] }) => {
               <span>Telemetry & Charts</span>
             </button>
           </div>
-
-          {/* Demo Data Toggle */}
-          <button 
-            className={`demo-toggle-btn ${useDemoData ? 'active' : ''}`}
-            onClick={() => setUseDemoData(!useDemoData)}
-            title={useDemoData ? "Click to switch to your personal recordings only" : "Click to preview realistic birding expedition data"}
-          >
-            <Sparkles size={14} />
-            <span>{useDemoData ? 'Demo Expedition (Active)' : 'Preview Demo Data'}</span>
-          </button>
         </div>
       </header>
 
-      {/* Top Telemetry Stat Cards */}
+      {/* Top Telemetry Stat Cards with Refined Tabular Typography */}
       <div className="dashboard-stats-grid">
         <StatCard 
           title="Total Detections" 
           value={totalDetections} 
           icon={<Activity size={20} />} 
           color="amber"
-          subtitle={useDemoData ? "Expedition Log" : "Personal Audio"}
+          subtitle="Audio Logs"
           active={activeViewTab === 'insights' && activeMetricTab === 'detections'}
           onClick={() => { setActiveViewTab('insights'); setActiveMetricTab('detections'); }}
         />
         <StatCard 
-          title="Life List (Species Discovered)" 
+          title="Life List" 
           value={uniqueSpecies} 
           icon={<Bird size={20} />} 
           color="emerald"
-          subtitle={`${uniqueSpecies} Birds Identified`}
+          subtitle="Species Found"
           active={activeViewTab === 'journal'}
           onClick={() => setActiveViewTab('journal')}
         />
@@ -615,23 +662,23 @@ const Dashboard = ({ fullPage, history = [] }) => {
           value={`${avgConfidence}%`} 
           icon={<ShieldCheck size={20} />} 
           color="blue"
-          subtitle="Model Certainty"
+          subtitle="Certainty Score"
           active={activeViewTab === 'insights' && activeMetricTab === 'confidence'}
           onClick={() => { setActiveViewTab('insights'); setActiveMetricTab('confidence'); }}
         />
         <StatCard 
-          title="Biodiversity Health Index" 
+          title="Biodiversity Score" 
           value={biodiversityScore} 
           icon={<TrendingUp size={20} />} 
           color="purple"
           subtitle={`Status: ${healthStatus}`}
         />
         <StatCard 
-          title="Field Badges Unlocked" 
+          title="Avian Milestones" 
           value={`${unlockedBadgesCount} / ${badges.length}`} 
           icon={<Award size={20} />} 
           color="amber"
-          subtitle="Avian Milestones"
+          subtitle="Trophies Earned"
           onClick={() => setActiveViewTab('journal')}
         />
       </div>
@@ -641,12 +688,12 @@ const Dashboard = ({ fullPage, history = [] }) => {
       {/* ======================================================== */}
       {activeViewTab === 'journal' && (
         <div className="journal-view-section">
-          {/* Achievement Badges Showcase */}
+          {/* Multiple Meaningful Avian Milestones Panel */}
           <div className="journal-badges-panel card">
             <div className="panel-header-clean">
               <div className="panel-title-group">
                 <Award size={18} className="panel-title-icon" />
-                <h2 className="panel-title-text">Birder's Field Milestones</h2>
+                <h2 className="panel-title-text">Avian Field Milestones</h2>
               </div>
               <span className="badges-progress-label">
                 {unlockedBadgesCount} of {badges.length} Unlocked
@@ -674,25 +721,25 @@ const Dashboard = ({ fullPage, history = [] }) => {
             </div>
           </div>
 
-          {/* Journal Search & Filter Toolbar */}
+          {/* Improvised Minimalist Search Bar & Filter Toolbar */}
           <div className="journal-toolbar-row">
-            <div className="journal-search-wrapper">
+            <div className="minimal-journal-search-pill">
               <Search size={16} className="journal-search-icon" />
               <input 
                 type="text" 
-                placeholder="Search your life list (e.g. Parakeet, Swallow, Bulbul)..." 
+                placeholder="Search your life list (e.g. Parakeet, Swallow, Myna, Bulbul)..." 
                 value={journalQuery}
                 onChange={e => setJournalQuery(e.target.value)}
-                className="journal-search-input"
+                className="minimal-journal-search-input"
               />
               {journalQuery && (
-                <button className="journal-clear-btn" onClick={() => setJournalQuery('')}>✕</button>
+                <button className="minimal-journal-clear-btn" onClick={() => setJournalQuery('')}>✕</button>
               )}
             </div>
 
-            <div className="journal-sort-wrapper">
-              <Filter size={15} className="sort-icon" />
-              <span className="sort-label">Sort By:</span>
+            <div className="minimal-journal-sort-pill">
+              <Filter size={14} className="sort-icon" />
+              <span className="sort-label">Sort:</span>
               <select 
                 value={journalSortBy} 
                 onChange={e => setJournalSortBy(e.target.value)}
@@ -710,14 +757,14 @@ const Dashboard = ({ fullPage, history = [] }) => {
           <div className="journal-species-grid">
             {filteredJournal.map((bird, idx) => (
               <div key={`${bird.name}-${idx}`} className="species-journal-card card">
-                {/* Photo & Status Badge */}
+                {/* Photo with Perfect Top-Center Cropping (Faces Prominently Visible) */}
                 <div className="journal-card-media">
                   <img src={bird.thumbnail} alt={bird.name} className="journal-bird-image" />
-                  <div className="journal-rank-tag">#{idx + 1} Discovered</div>
+                  <div className="journal-rank-tag">#{idx + 1} Found</div>
                   <div className="journal-status-tag">{bird.status}</div>
                 </div>
 
-                {/* Card Content */}
+                {/* Card Content with Spaced Proportions */}
                 <div className="journal-card-body">
                   <div className="journal-card-header-titles">
                     <h3 className="journal-common-name">{bird.name}</h3>
@@ -726,20 +773,20 @@ const Dashboard = ({ fullPage, history = [] }) => {
 
                   <p className="journal-habitat-text">{bird.habitat}</p>
 
-                  {/* Telemetry Stats Grid */}
+                  {/* Telemetry Stats Grid with Tabular Numbers */}
                   <div className="journal-telemetry-meta">
                     <div className="journal-meta-box">
                       <span className="meta-k">Times Heard</span>
-                      <span className="meta-v highlight">{bird.times_detected} audio logs</span>
+                      <span className="meta-v highlight">{bird.times_detected} audio log{bird.times_detected > 1 ? 's' : ''}</span>
                     </div>
 
                     <div className="journal-meta-box">
-                      <span className="meta-k">Peak Confidence</span>
-                      <span className="meta-v confidence">{bird.best_conf}% match</span>
+                      <span className="meta-k">Best Match</span>
+                      <span className="meta-v confidence">{bird.best_conf}%</span>
                     </div>
 
                     <div className="journal-meta-box">
-                      <span className="meta-k">Singing Period</span>
+                      <span className="meta-k">Singing Chorus</span>
                       <span className="meta-v chorus">
                         {bird.chorus_period === 'Dawn Chorus' && <Sunrise size={12} />}
                         {bird.chorus_period === 'Midday' && <Sun size={12} />}
@@ -750,7 +797,7 @@ const Dashboard = ({ fullPage, history = [] }) => {
                     </div>
 
                     <div className="journal-meta-box">
-                      <span className="meta-k">Last Detected</span>
+                      <span className="meta-k">Last Recorded</span>
                       <span className="meta-v">
                         {bird.last_found === 'just now' ? 'Just Now' : new Date(bird.last_found).toLocaleDateString()}
                       </span>
@@ -769,10 +816,10 @@ const Dashboard = ({ fullPage, history = [] }) => {
                     <button 
                       className="journal-action-btn range-btn"
                       onClick={() => handleViewSpeciesOnMap(bird)}
-                      title="View global species range map"
+                      title="Show global range heatmap overlay on Map"
                     >
                       <Globe size={14} />
-                      <span>Global Range</span>
+                      <span>Show Global Range</span>
                     </button>
 
                     <button 
@@ -788,14 +835,32 @@ const Dashboard = ({ fullPage, history = [] }) => {
               </div>
             ))}
 
+            {/* Empty State when no birds logged yet or search returned 0 */}
             {filteredJournal.length === 0 && (
-              <div className="empty-journal-box card">
-                <Inbox size={40} className="empty-journal-icon" />
-                <h3 className="empty-journal-title">No species matching your search</h3>
-                <p className="empty-journal-sub">Try searching by another common name or clearing filters.</p>
-                <button className="empty-journal-reset-btn" onClick={() => setJournalQuery('')}>
-                  Reset Filter
-                </button>
+              <div className="empty-journal-container card">
+                <div className="empty-journal-avatar">
+                  <Bird size={36} />
+                </div>
+                {journalQuery ? (
+                  <>
+                    <h3 className="empty-journal-title">No species matching "{journalQuery}"</h3>
+                    <p className="empty-journal-sub">Try searching with another common name or scientific binomial.</p>
+                    <button className="empty-journal-reset-btn" onClick={() => setJournalQuery('')}>
+                      Clear Search
+                    </button>
+                  </>
+                ) : (
+                  <>
+                    <h3 className="empty-journal-title">Your Birder's Life List is Empty</h3>
+                    <p className="empty-journal-sub">
+                      You haven't recorded any bird audio yet. Head to the <strong>Identify</strong> tab, upload or record bird vocalizations, and your personal life list and milestones will populate right here!
+                    </p>
+                    <button className="empty-journal-identify-btn" onClick={() => navigate('/identify')}>
+                      <Compass size={16} />
+                      <span>Go to Audio Identification</span>
+                    </button>
+                  </>
+                )}
               </div>
             )}
           </div>
@@ -871,7 +936,7 @@ const Dashboard = ({ fullPage, history = [] }) => {
               </div>
               <div className="activity-summary-text">
                 <p>
-                  * Peak vocalization density occurs during morning dawn chorus (5am - 12pm) and twilight dusk roosting.
+                  * Vocalization patterns categorized across Dawn Chorus (5am–11am), Midday (11am–5pm), Dusk (5pm–8pm), and Night (8pm–5am).
                 </p>
               </div>
             </div>
@@ -912,7 +977,7 @@ const Dashboard = ({ fullPage, history = [] }) => {
               </h2>
             </div>
             <div className="detections-list">
-              {activeHistory.slice(0, 6).map((det) => (
+              {history.slice(0, 6).map((det) => (
                 <div key={det.id} className="det-row">
                   <div className="det-avatar">
                     <Bird size={16} />
@@ -925,7 +990,7 @@ const Dashboard = ({ fullPage, history = [] }) => {
                       ) : det.lat && det.lng ? (
                         <span><MapPin size={12} /> {det.lat.toFixed(4)}, {det.lng.toFixed(4)}</span>
                       ) : (
-                        <span><MapPin size={12} /> Field Recording</span>
+                        <span><MapPin size={12} /> {det.name || 'Field Recording'}</span>
                       )}
                       <span>
                         <Clock size={12} /> 
@@ -942,11 +1007,16 @@ const Dashboard = ({ fullPage, history = [] }) => {
                 </div>
               ))}
 
-              {activeHistory.length === 0 && (
-                <div className="empty-state centered" style={{ padding: '32px', color: '#64748b' }}>
-                  <Inbox size={32} style={{ marginBottom: '12px', opacity: 0.4 }} />
-                  <p style={{ fontSize: '0.875rem' }}>No detections recorded yet.</p>
-                  <p style={{ fontSize: '0.75rem', marginTop: '4px' }}>Analyze an audio clip in the Identify tab to populate your stats!</p>
+              {history.length === 0 && (
+                <div className="empty-state centered" style={{ padding: '36px 20px', color: '#64748b', textAlign: 'center' }}>
+                  <Inbox size={36} style={{ marginBottom: '12px', opacity: 0.4 }} />
+                  <p style={{ fontSize: '0.925rem', fontWeight: 600, color: '#334155' }}>No acoustic detections logged yet</p>
+                  <p style={{ fontSize: '0.8125rem', marginTop: '4px', maxWidth: '420px', margin: '4px auto 16px auto' }}>
+                    Upload or record bird audio in the Identify tab to begin tracking real telemetry and population trends.
+                  </p>
+                  <button className="empty-journal-identify-btn" onClick={() => navigate('/identify')}>
+                    <span>Start Identification</span>
+                  </button>
                 </div>
               )}
             </div>

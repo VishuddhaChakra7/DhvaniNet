@@ -135,7 +135,7 @@ const fuzzySearchSpecies = (query, list) => {
 // Default initial location: Bangalore, India
 const DEFAULT_CENTER = { lat: 12.9716, lng: 77.5946 };
 
-const MapView = ({ species, standalone = false }) => {
+const MapView = ({ species, autoShowRange = false, standalone = false }) => {
   const mapContainer = useRef(null);
   const mapInstance = useRef(null);
   const mapLoadedRef = useRef(false);
@@ -182,13 +182,33 @@ const MapView = ({ species, standalone = false }) => {
       .catch(err => console.warn("Could not fetch species list:", err));
   }, []);
 
-  // Sync prop changes when user navigates from PredictionCard
+  // Sync prop changes and auto-load range map if requested
   useEffect(() => {
-    if (species?.name) {
-      setSelectedSpecies(species.code || species.name);
-      setSpeciesSearchQuery(species.name);
+    if (!species?.name) return;
+
+    setSelectedSpecies(species.code || species.name);
+    setSpeciesSearchQuery(species.name);
+
+    if (autoShowRange || species?.showRange) {
+      let isMounted = true;
+      getSpeciesRangeInfo(species.name, species.sci_name)
+        .then(data => {
+          if (isMounted && data?.success && data?.range_tile_url) {
+            const checkMapReady = () => {
+              if (mapInstance.current && mapLoadedRef.current) {
+                handleToggleRangeMap(data);
+              } else {
+                setTimeout(checkMapReady, 250);
+              }
+            };
+            checkMapReady();
+          }
+        })
+        .catch(err => console.warn("Failed to auto-display range map:", err));
+
+      return () => { isMounted = false; };
     }
-  }, [species]);
+  }, [species, autoShowRange]);
 
   // Keep sightingsDataRef in sync for click lookups
   useEffect(() => {

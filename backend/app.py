@@ -134,6 +134,31 @@ for info in bird_info.values():
     if s_name and c_name and c_name != "Unknown" and s_name not in BIRD_COMMON_NAMES:
         BIRD_COMMON_NAMES[s_name] = c_name
 
+def resolve_species_common_name(binomial, species_key=None):
+    """
+    Resolves scientific binomial into standard English common name.
+    Checks memory cache, then queries GBIF vernacular registry if needed.
+    """
+    bio_clean = binomial.lower().strip()
+    if bio_clean in BIRD_COMMON_NAMES:
+        return BIRD_COMMON_NAMES[bio_clean]
+    
+    if species_key:
+        try:
+            v_url = f"https://api.gbif.org/v1/species/{species_key}/vernacularNames"
+            v_req = urllib.request.Request(v_url, headers={"User-Agent": "DhvaniNet-AvianBot/2.0"})
+            with urllib.request.urlopen(v_req, timeout=3) as v_res:
+                v_data = json.loads(v_res.read().decode('utf-8'))
+                for item in v_data.get("results", []):
+                    if item.get("language") in ("eng", "en") and item.get("vernacularName"):
+                        c_name = item.get("vernacularName").strip()
+                        BIRD_COMMON_NAMES[bio_clean] = c_name
+                        return c_name
+        except Exception:
+            pass
+
+    return binomial.title()
+
 @app.route('/static/prototypes/<filename>')
 def serve_prototype(filename):
     bird_code = filename.split('.')[0]
@@ -829,10 +854,10 @@ def get_hotspot_sightings(loc_id):
                                 continue
                             seen_species.add(binomial.lower())
 
-                            # Resolve common name: vernacularName -> dictionary -> titlecase binomial
+                            # Resolve common name: vernacularName -> dictionary -> GBIF vernacular lookup -> titlecase binomial
                             vernacular = r.get("vernacularName")
                             if not vernacular:
-                                vernacular = BIRD_COMMON_NAMES.get(binomial.lower()) or BIRD_COMMON_NAMES.get(clean_sci.lower())
+                                vernacular = resolve_species_common_name(binomial, species_key=r.get("speciesKey"))
 
                             common_name = vernacular if vernacular else binomial.title()
                             scientific_name = binomial

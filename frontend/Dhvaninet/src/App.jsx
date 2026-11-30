@@ -17,11 +17,16 @@ import "./App.css";
 const MapViewWrapper = ({ topPrediction }) => {
   const location = useLocation();
   const passedSpecies = location.state?.species || topPrediction;
+  const autoShowRange = Boolean(location.state?.showRange || passedSpecies?.showRange);
 
   return (
     <div className="map-view-page">
       <div className="fullscreen-map">
-        <MapView species={passedSpecies} standalone={true} />
+        <MapView 
+          species={passedSpecies} 
+          autoShowRange={autoShowRange}
+          standalone={true} 
+        />
       </div>
     </div>
   );

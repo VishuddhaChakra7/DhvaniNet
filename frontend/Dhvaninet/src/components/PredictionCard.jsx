@@ -26,7 +26,17 @@ const PredictionCard = ({ prediction, prototypeAudio }) => {
   };
 
   const handleOpenMap = () => {
-    navigate('/map', { state: { species: prediction } });
+    navigate('/map', { 
+      state: { 
+        species: {
+          name: prediction.name || prediction.species_name,
+          sci_name: prediction.scientific_name || prediction.sci_name,
+          code: prediction.code || prediction.species_code,
+          showRange: true
+        },
+        showRange: true 
+      } 
+    });
   };
 
   const handleOpenExplorer = () => {
