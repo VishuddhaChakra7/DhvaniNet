@@ -1,4 +1,4 @@
-import React, { useState, useMemo } from 'react';
+import React, { useState, useMemo, useEffect } from 'react';
 import { useNavigate } from 'react-router-dom';
 import {
   Activity,
@@ -42,6 +42,7 @@ import {
 } from 'chart.js';
 import { Line, Doughnut, Bar } from 'react-chartjs-2';
 import { SPECIES_INFO_MAP } from '../services/mockData';
+import { getSpeciesImage } from '../services/api';
 import './Dashboard.css';
 
 ChartJS.register(
@@ -88,6 +89,18 @@ const getTimeOfDayCategory = (timeStr) => {
   return 'Night Vocalization';
 };
 
+const SPECIES_CACHE_KEY = 'dhvaninet_species_meta_cache_v2';
+
+// Derive a concise ecological summary when a dedicated habitat string isn't defined
+const formatSpeciesSummary = (description) => {
+  if (!description || typeof description !== 'string') {
+    return 'Natural avian habitat & field observations';
+  }
+  const firstSentence = description.split(/(?<=[.!?])\s+/)[0] || description;
+  if (firstSentence.length <= 115) return firstSentence;
+  return `${firstSentence.slice(0, 112).trimEnd()}...`;
+};
+
 const Dashboard = ({ fullPage, history = [] }) => {
   const navigate = useNavigate();
 
@@ -103,6 +116,82 @@ const Dashboard = ({ fullPage, history = [] }) => {
 
   // Milestones filter: 'all', 'unlocked', 'locked'
   const [milestoneFilter, setMilestoneFilter] = useState('all');
+
+  // Cached per-species metadata (real Wikipedia thumbnails, scientific names, habitats)
+  const [speciesMetaCache, setSpeciesMetaCache] = useState(() => {
+    try {
+      const saved = localStorage.getItem(SPECIES_CACHE_KEY);
+      return saved ? JSON.parse(saved) : {};
+    } catch {
+      return {};
+    }
+  });
+  const [failedImages, setFailedImages] = useState({});
+
+  // Fetch real thumbnails & taxonomy metadata for any detected species not yet cached
+  useEffect(() => {
+    const uniqueEntries = new Map();
+    history.forEach((item) => {
+      const name = item?.bird;
+      if (!name || name === 'Unknown' || name === 'Unknown Species') return;
+      if (!uniqueEntries.has(name)) {
+        uniqueEntries.set(name, item.sci_name || '');
+      }
+    });
+
+    const missing = Array.from(uniqueEntries.entries()).filter(([name]) => {
+      const cached = speciesMetaCache[name];
+      return !cached || !cached.fetched;
+    });
+
+    if (missing.length === 0) return;
+
+    let cancelled = false;
+    (async () => {
+      const results = await Promise.allSettled(
+        missing.map(async ([name, sci]) => {
+          const data = await getSpeciesImage(name, sci);
+          return [name, data];
+        })
+      );
+
+      if (cancelled) return;
+
+      setSpeciesMetaCache((prev) => {
+        const next = { ...prev };
+        let changed = false;
+        results.forEach((res) => {
+          if (res.status === 'fulfilled') {
+            const [name, data] = res.value;
+            if (data && !data.error) {
+              next[name] = {
+                fetched: true,
+                thumbnail: data.thumbnail || null,
+                sci_name: data.sci_name || prev[name]?.sci_name || '',
+                habitat: data.habitat || prev[name]?.habitat || '',
+                status: data.status || prev[name]?.status || '',
+                description: data.description || prev[name]?.description || '',
+              };
+              changed = true;
+            }
+          }
+        });
+        if (changed) {
+          try {
+            localStorage.setItem(SPECIES_CACHE_KEY, JSON.stringify(next));
+          } catch {
+            // Ignore localStorage quota errors
+          }
+          return next;
+        }
+        return prev;
+      });
+    })();
+
+    return () => {
+      cancelled = true;
+    };
+  }, [history, speciesMetaCache]);
 
   // 1. Calculate Real Stats from User History (NO FAKE / DUMMY DATA)
   const totalDetections = history.length;
@@ -150,14 +239,16 @@ const Dashboard = ({ fullPage, history = [] }) => {
       if (!name || name === 'Unknown' || name === 'Unknown Species') return;
 
       const metadata = SPECIES_INFO_MAP[name] || {};
+      const cached = speciesMetaCache[name] || {};
 
       if (!speciesMap.has(name)) {
         speciesMap.set(name, {
           name,
-          sci_name: item.sci_name || metadata.sci_name || 'Aves sp.',
-          thumbnail: item.thumbnail || metadata.thumbnail || 'https://images.unsplash.com/photo-1444464666168-49d633b86797?w=600&auto=format&fit=crop&q=80',
-          habitat: metadata.habitat || 'Forests, wetlands, woodlands, and urban reserves',
-          status: metadata.status || 'Least Concern (LC)',
+          sci_name: item.sci_name || cached.sci_name || metadata.sci_name || 'Aves sp.',
+          thumbnail: cached.thumbnail || item.thumbnail || metadata.thumbnail || null,
+          isLoadingMedia: !cached.fetched && !item.thumbnail && !metadata.thumbnail,
+          habitat: item.habitat || cached.habitat || metadata.habitat || formatSpeciesSummary(cached.description),
+          status: item.status || cached.status || metadata.status || 'Least Concern (LC)',
           first_found: item.time,
           last_found: item.time,
           times_detected: 1,
@@ -183,7 +274,7 @@ const Dashboard = ({ fullPage, history = [] }) => {
     });
 
     return Array.from(speciesMap.values());
-  }, [history]);
+  }, [history, speciesMetaCache]);
 
   // 3. Filter & Sort Journal
   const filteredJournal = useMemo(() => {
@@ -808,7 +899,22 @@ const Dashboard = ({ fullPage, history = [] }) => {
                     <div key={`${bird.name}-${idx}`} className="species-journal-card card">
                       {/* Photo with Perfect Top-Center Cropping (Faces Prominently Visible) */}
                       <div className="journal-card-media">
-                        <img src={bird.thumbnail} alt={bird.name} className="journal-bird-image" />
+                        {bird.thumbnail && !failedImages[bird.name] ? (
+                          <img
+                            src={bird.thumbnail}
+                            alt={bird.name}
+                            className="journal-bird-image"
+                            loading="lazy"
+                            onError={() =>
+                              setFailedImages((prev) => ({ ...prev, [bird.name]: true }))
+                            }
+                          />
+                        ) : (
+                          <div className={`journal-bird-placeholder ${bird.isLoadingMedia ? 'loading' : ''}`}>
+                            <Bird size={36} />
+                            <span>{bird.isLoadingMedia ? 'Loading photo...' : bird.name}</span>
+                          </div>
+                        )}
                         <div className="journal-rank-tag">#{idx + 1} Found</div>
                         <div className="journal-status-tag">{bird.status}</div>
                       </div>

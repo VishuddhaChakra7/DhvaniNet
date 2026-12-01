@@ -141,6 +141,58 @@ for info in bird_info.values():
     if s_name and c_name and c_name != "Unknown" and s_name not in BIRD_COMMON_NAMES:
         BIRD_COMMON_NAMES[s_name] = c_name
 
+# Build unified species registry (keyed by lowercase common_name) for fast taxonomy & ecology lookup
+SPECIES_REGISTRY = {}
+SPECIES_IMAGE_CACHE = {}
+
+def _register_species_entry(common_name, sci_name="", habitat="", status="", description=""):
+    if not common_name or common_name == "Unknown":
+        return
+    key = common_name.strip().lower()
+    existing = SPECIES_REGISTRY.get(key, {})
+    SPECIES_REGISTRY[key] = {
+        "common_name": common_name.strip(),
+        "sci_name": sci_name.strip() if sci_name else existing.get("sci_name", ""),
+        "habitat": habitat.strip() if habitat else existing.get("habitat", ""),
+        "status": status.strip() if status else existing.get("status", ""),
+        "description": description.strip() if description else existing.get("description", ""),
+    }
+
+# Populate from bird_common_names.json (350+ birds)
+for s_name, c_name in BIRD_COMMON_NAMES.items():
+    _register_species_entry(c_name, sci_name=s_name.title())
+
+# Populate from CSV metadata files (both 30-bird and 50-bird sets)
+for csv_name in ["filtered_metadata.csv", "train_metadata.csv"]:
+    csv_path = os.path.join(BASE_DIR, "model", csv_name)
+    if os.path.exists(csv_path):
+        try:
+            meta_df = pd.read_csv(csv_path)[["common_name", "scientific_name"]].drop_duplicates()
+            for _, row in meta_df.iterrows():
+                _register_species_entry(
+                    str(row.get("common_name", "")),
+                    sci_name=str(row.get("scientific_name", ""))
+                )
+        except Exception as reg_err:
+            print(f"Warning: Failed reading {csv_name} for registry: {reg_err}")
+
+# Enrich with habitat & conservation_status from species_encyclopedia.json (matched by common_name)
+encyc_registry_path = os.path.join(BASE_DIR, "model", "species_encyclopedia.json")
+if os.path.exists(encyc_registry_path):
+    try:
+        with open(encyc_registry_path, "r", encoding="utf-8") as ef:
+            encyc_json = json.load(ef)
+            for item in encyc_json.values():
+                _register_species_entry(
+                    item.get("common_name", ""),
+                    sci_name=item.get("scientific_name", ""),
+                    habitat=item.get("habitat", ""),
+                    status=item.get("conservation_status", ""),
+                    description=item.get("description", ""),
+                )
+    except Exception as enc_err:
+        print(f"Warning: Failed loading encyclopedia registry: {enc_err}")
+
 def resolve_species_common_name(binomial, species_key=None):
     """
     Resolves scientific binomial into standard English common name.
@@ -227,6 +279,15 @@ def predict():
           all_labels=all_labels,
       )
       
+      top_reg = SPECIES_REGISTRY.get(top_prediction.get("name", "").strip().lower(), {})
+      if top_reg:
+          if not top_prediction.get("scientific_name") and top_reg.get("sci_name"):
+              top_prediction["scientific_name"] = top_reg["sci_name"]
+          if top_reg.get("habitat"):
+              top_prediction["habitat"] = top_reg["habitat"]
+          if top_reg.get("status"):
+              top_prediction["conservation_status"] = top_reg["status"]
+
       # Localize target prototype in audio
       label_to_idx = {v: k for k, v in idx_to_label.items()}
       target_idx = label_to_idx[top_prediction['code']]
@@ -645,45 +706,134 @@ def get_map_sightings():
         traceback.print_exc()
         return jsonify({"detail": str(e)}), 500
 
+def _fetch_wiki_summary(candidate, headers):
+    """Query Wikipedia REST Summary API for a single page title candidate."""
+    if not candidate:
+        return None
+    wiki_url = f"https://en.wikipedia.org/api/rest_v1/page/summary/{requests.utils.quote(candidate)}"
+    res = requests.get(wiki_url, headers=headers, timeout=5)
+    if res.status_code != 200:
+        return None
+    data = res.json()
+    if data.get("type") == "disambiguation":
+        return None
+    thumb = data.get("thumbnail", {}).get("source") or data.get("originalimage", {}).get("source")
+    return {
+        "thumbnail": thumb,
+        "extract": data.get("extract", ""),
+        "url": data.get("content_urls", {}).get("desktop", {}).get("page", "")
+    }
+
+
+def _fetch_wiki_search_image(query, headers):
+    """Fallback to Wikipedia search + pageimages when direct REST summary lacks an image."""
+    if not query:
+        return None
+    params = {
+        "action": "query",
+        "format": "json",
+        "generator": "search",
+        "gsrsearch": f"{query} bird",
+        "gsrlimit": 1,
+        "prop": "pageimages|extracts",
+        "exintro": 1,
+        "explaintext": 1,
+        "exsentences": 2,
+        "piprop": "thumbnail",
+        "pithumbsize": 600,
+    }
+    res = requests.get("https://en.wikipedia.org/w/api.php", params=params, headers=headers, timeout=5)
+    if res.status_code != 200:
+        return None
+    pages = res.json().get("query", {}).get("pages", {})
+    for page in pages.values():
+        thumb = page.get("thumbnail", {}).get("source")
+        if thumb:
+            return {
+                "thumbnail": thumb,
+                "extract": page.get("extract", ""),
+                "url": f"https://en.wikipedia.org/?curid={page.get('pageid', '')}"
+            }
+    return None
+
+
 @app.route('/api/species/image', methods=['GET'])
 def get_species_image():
     """
-    Fetches bird image thumbnail and bio from Wikipedia REST Summary API.
+    Fetches verified bird thumbnail and ecology metadata.
     Query params:
-      - name: Common or scientific name (e.g. "Bald Eagle", "Barn Swallow")
+      - name: Common or scientific name (e.g. "Common House-Martin", "Barn Swallow")
+      - sci_name: Optional scientific binomial fallback
     """
     name = request.args.get("name", "").strip()
+    sci_name_param = request.args.get("sci_name", "").strip()
     if not name:
         return jsonify({"detail": "Name parameter required"}), 400
 
-    try:
-        wiki_url = f"https://en.wikipedia.org/api/rest_v1/page/summary/{requests.utils.quote(name)}"
-        headers = {
-            "User-Agent": "DhvaniNet-AvianBot/2.0 (https://github.com/DhvaniNet; info@dhvaninet.org)"
-        }
-        res = requests.get(wiki_url, headers=headers, timeout=5)
-        
-        if res.status_code == 200:
-            wiki_data = res.json()
-            thumbnail = wiki_data.get("thumbnail", {}).get("source")
-            original_image = wiki_data.get("originalimage", {}).get("source")
-            extract = wiki_data.get("extract", "")
-            page_url = wiki_data.get("content_urls", {}).get("desktop", {}).get("page", "")
+    reg_entry = SPECIES_REGISTRY.get(name.lower(), {})
+    resolved_sci = sci_name_param or reg_entry.get("sci_name", "")
+    cache_key = f"{name.lower()}|{resolved_sci.lower()}"
 
-            return jsonify({
-                "name": name,
-                "thumbnail": thumbnail or original_image,
-                "description": extract,
-                "url": page_url
-            })
-        else:
-            return jsonify({
-                "name": name,
-                "thumbnail": None,
-                "description": f"Species information for {name}."
-            })
+    if cache_key in SPECIES_IMAGE_CACHE:
+        return jsonify(SPECIES_IMAGE_CACHE[cache_key])
+
+    headers = {
+        "User-Agent": "DhvaniNet-AvianBot/2.0 (https://github.com/DhvaniNet; info@dhvaninet.org)"
+    }
+
+    candidates = []
+    for cand in [name, name.replace("-", " "), resolved_sci]:
+        clean = (cand or "").split("(")[0].strip()
+        if clean and clean not in candidates:
+            candidates.append(clean)
+
+    thumbnail = None
+    extract = reg_entry.get("description", "")
+    page_url = ""
+
+    try:
+        for cand in candidates:
+            info = _fetch_wiki_summary(cand, headers)
+            if not info:
+                continue
+            if not extract and info.get("extract"):
+                extract = info["extract"]
+            if not page_url and info.get("url"):
+                page_url = info["url"]
+            if info.get("thumbnail"):
+                thumbnail = info["thumbnail"]
+                break
+
+        if not thumbnail:
+            fallback_info = _fetch_wiki_search_image(resolved_sci or name, headers)
+            if fallback_info:
+                thumbnail = fallback_info.get("thumbnail")
+                if not extract and fallback_info.get("extract"):
+                    extract = fallback_info["extract"]
+                if not page_url and fallback_info.get("url"):
+                    page_url = fallback_info["url"]
+
+        payload = {
+            "name": name,
+            "sci_name": resolved_sci or None,
+            "habitat": reg_entry.get("habitat") or None,
+            "status": reg_entry.get("status") or None,
+            "thumbnail": thumbnail,
+            "description": extract or f"Species information for {name}.",
+            "url": page_url
+        }
+        if thumbnail or resolved_sci:
+            SPECIES_IMAGE_CACHE[cache_key] = payload
+        return jsonify(payload)
     except Exception as e:
-        return jsonify({"name": name, "thumbnail": None, "error": str(e)}), 200
+        return jsonify({
+            "name": name,
+            "sci_name": resolved_sci or None,
+            "habitat": reg_entry.get("habitat") or None,
+            "status": reg_entry.get("status") or None,
+            "thumbnail": None,
+            "error": str(e)
+        }), 200
 
 # -------------------------------------------------------------
 # Hotspots & Species Range Map Endpoints

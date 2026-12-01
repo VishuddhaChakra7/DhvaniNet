@@ -73,9 +73,11 @@ export async function getMapSightings(lat, lng, dist = 50, back = 14, species_co
   }
 }
 
-export async function getSpeciesImage(name) {
+export async function getSpeciesImage(name, sci_name = "") {
   try {
-    const response = await api.get('/api/species/image', { params: { name } });
+    const params = { name };
+    if (sci_name) params.sci_name = sci_name;
+    const response = await api.get('/api/species/image', { params });
     return response.data;
   } catch (error) {
     return { name, thumbnail: null };

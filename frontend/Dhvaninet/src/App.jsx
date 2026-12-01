@@ -124,7 +124,10 @@ function AppContent() {
         id: Date.now(),
         name: file?.name || "recording.wav",
         bird: response.top_prediction.name,
+        code: response.top_prediction.code || "",
         sci_name: response.top_prediction.scientific_name || response.top_prediction.sci_name || "",
+        habitat: response.top_prediction.habitat || "",
+        status: response.top_prediction.conservation_status || "",
         conf: Math.round(response.top_prediction.confidence * 100),
         time: "just now",
       };

@@ -83,6 +83,7 @@ def combine_predictions(
         info = bird_info.get(label, {})
         return {
             "name": info.get("common_name", label),
+            "scientific_name": info.get("scientific_name", ""),
             "confidence": float(score),
             "code": label
         }

@@ -841,6 +841,33 @@
   transform: scale(1.05);
 }
 
+.journal-bird-placeholder {
+  width: 100%;
+  height: 100%;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  background: linear-gradient(135deg, #1e293b 0%, #0f172a 100%);
+  color: #94a3b8;
+  font-size: 0.8rem;
+  font-weight: 500;
+  padding: 16px;
+  text-align: center;
+}
+
+.journal-bird-placeholder.loading {
+  background: linear-gradient(90deg, #1e293b 25%, #334155 50%, #1e293b 75%);
+  background-size: 200% 100%;
+  animation: journal-shimmer 1.4s ease-in-out infinite;
+}
+
+@keyframes journal-shimmer {
+  0% { background-position: 200% 0; }
+  100% { background-position: -200% 0; }
+}
+
 .journal-rank-tag {
   position: absolute;
   top: 12px;
