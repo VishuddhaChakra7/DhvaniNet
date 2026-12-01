@@ -141,16 +141,20 @@ const MapView = ({ species, autoShowRange = false, standalone = false }) => {
   const mapLoadedRef = useRef(false);
   const sightingsDataRef = useRef([]);
 
+  const initialRangeMode = Boolean(autoShowRange || species?.showRange);
+
   // Clean, intuitive state
   const [center, setCenter] = useState(DEFAULT_CENTER);
   const [radiusKm, setRadiusKm] = useState(50);
   const [daysBack, setDaysBack] = useState(14);
-  const [selectedSpecies, setSelectedSpecies] = useState(species?.code || '');
+  const [selectedSpecies, setSelectedSpecies] = useState(species?.code || species?.name || '');
+  const [selectedSpeciesName, setSelectedSpeciesName] = useState(species?.name || '');
+  const [selectedSciName, setSelectedSciName] = useState(species?.scientific_name || species?.sci_name || '');
   const [speciesSearchQuery, setSpeciesSearchQuery] = useState(species?.name || '');
   
-  // Layer visibility toggles
+  // Layer visibility toggles (hide generic regional hotspots by default in dedicated range mode)
   const [showSightings, setShowSightings] = useState(true);
-  const [showHotspots, setShowHotspots] = useState(true);
+  const [showHotspots, setShowHotspots] = useState(!initialRangeMode);
   const [showUserDetections, setShowUserDetections] = useState(true);
   
   // Data states
@@ -184,24 +188,32 @@ const MapView = ({ species, autoShowRange = false, standalone = false }) => {
 
   // Sync prop changes and auto-load range map if requested
   useEffect(() => {
-    if (!species?.name) return;
+    if (!species?.name && !species?.code) return;
 
-    setSelectedSpecies(species.code || species.name);
-    setSpeciesSearchQuery(species.name);
+    const spName = species.name || species.species_name || '';
+    const spSci = species.scientific_name || species.sci_name || '';
+    const spCode = species.code || species.species_code || '';
+    const shouldShowRange = Boolean(autoShowRange || species?.showRange);
 
-    if (autoShowRange || species?.showRange) {
+    setSelectedSpecies(spCode || spName);
+    setSelectedSpeciesName(spName);
+    setSelectedSciName(spSci);
+    setSpeciesSearchQuery(spName);
+
+    if (shouldShowRange) {
+      setShowHotspots(false);
       let isMounted = true;
       let timerId = null;
 
-      getSpeciesRangeInfo(species.name, species.sci_name)
+      getSpeciesRangeInfo(spName, spSci, spCode)
         .then(data => {
           if (isMounted && data?.success && data?.range_tile_url) {
             const checkMapReady = () => {
               if (!isMounted) return;
               if (mapInstance.current && mapLoadedRef.current) {
-                handleToggleRangeMap(data);
+                activateRangeMap(data, { fitMap: true });
               } else {
-                timerId = setTimeout(checkMapReady, 250);
+                timerId = setTimeout(checkMapReady, 200);
               }
             };
             checkMapReady();
@@ -290,7 +302,57 @@ const MapView = ({ species, autoShowRange = false, standalone = false }) => {
     source.setData(geojsonData);
   };
 
-  // Toggle Global Range Heatmap Layer
+  // Always activate / replace Global Range Heatmap Layer (safe for StrictMode & auto-load)
+  const activateRangeMap = (speciesDetail, { fitMap = true } = {}) => {
+    if (!mapInstance.current || !mapLoadedRef.current || !speciesDetail) return;
+    const map = mapInstance.current;
+
+    if (map.getLayer('species-range-layer')) map.removeLayer('species-range-layer');
+    if (map.getSource('species-range-source')) map.removeSource('species-range-source');
+
+    const tileUrl = speciesDetail.range_tile_url;
+    if (!tileUrl) return;
+
+    map.addSource('species-range-source', {
+      type: 'raster',
+      tiles: [tileUrl],
+      tileSize: 512
+    });
+
+    const beforeLayerId = map.getLayer('hotspot-clusters') ? 'hotspot-clusters' : undefined;
+    map.addLayer({
+      id: 'species-range-layer',
+      type: 'raster',
+      source: 'species-range-source',
+      layout: {
+        'visibility': 'visible'
+      },
+      paint: {
+        'raster-opacity': 0.78
+      }
+    }, beforeLayerId);
+
+    setActiveRangeSpecies(speciesDetail);
+    setRangeMapVisible(true);
+
+    if (fitMap) {
+      if (Array.isArray(speciesDetail.bounds) && speciesDetail.bounds.length === 2) {
+        try {
+          map.fitBounds(speciesDetail.bounds, {
+            padding: standalone ? 50 : 28,
+            maxZoom: 4.5,
+            duration: 950
+          });
+        } catch (fitErr) {
+          map.flyTo({ center: [15, 15], zoom: 1.5, pitch: 0, duration: 950 });
+        }
+      } else {
+        map.flyTo({ center: [15, 15], zoom: 1.5, pitch: 0, duration: 950 });
+      }
+    }
+  };
+
+  // Toggle Global Range Heatmap Layer (for interactive toggle buttons like HotspotModal)
   const handleToggleRangeMap = (speciesDetail) => {
     if (!mapInstance.current || !mapLoadedRef.current || !speciesDetail) return;
     const map = mapInstance.current;
@@ -301,7 +363,6 @@ const MapView = ({ species, autoShowRange = false, standalone = false }) => {
       (speciesDetail.scientific_name && activeRangeSpecies?.scientific_name?.toLowerCase() === speciesDetail.scientific_name?.toLowerCase())
     );
 
-    // If already active on this species, remove it
     if (isSameSpecies) {
       if (map.getLayer('species-range-layer')) map.removeLayer('species-range-layer');
       if (map.getSource('species-range-source')) map.removeSource('species-range-source');
@@ -310,34 +371,7 @@ const MapView = ({ species, autoShowRange = false, standalone = false }) => {
       return;
     }
 
-    // Remove any previous range layer
-    if (map.getLayer('species-range-layer')) map.removeLayer('species-range-layer');
-    if (map.getSource('species-range-source')) map.removeSource('species-range-source');
-
-    // Add new GBIF density raster tile source
-    const tileUrl = speciesDetail.range_tile_url;
-    if (!tileUrl) return;
-    map.addSource('species-range-source', {
-      type: 'raster',
-      tiles: [tileUrl],
-      tileSize: 512
-    });
-
-    // Insert layer below clusters & pins
-    map.addLayer({
-      id: 'species-range-layer',
-      type: 'raster',
-      source: 'species-range-source',
-      layout: {
-        'visibility': 'visible'
-      },
-      paint: {
-        'raster-opacity': 0.75
-      }
-    }, 'hotspot-clusters');
-
-    setActiveRangeSpecies(speciesDetail);
-    setRangeMapVisible(true);
+    activateRangeMap(speciesDetail, { fitMap: true });
   };
 
   // 1-Click Hide/Show Toggle on the Active Range Map Layer
@@ -359,6 +393,7 @@ const MapView = ({ species, autoShowRange = false, standalone = false }) => {
     if (map.getSource('species-range-source')) map.removeSource('species-range-source');
     setActiveRangeSpecies(null);
     setRangeMapVisible(true);
+    setShowHotspots(true);
   };
 
   // 2. Initialize Clean 2D Map with WebGL GeoJSON layers
@@ -610,11 +645,19 @@ const MapView = ({ species, autoShowRange = false, standalone = false }) => {
   }, []);
 
   // 3. Fetch Sightings & Hotspots concurrently
-  const loadMapData = async (targetLat = center.lat, targetLng = center.lng, radius = radiusKm, back = daysBack, spec = selectedSpecies) => {
+  const loadMapData = async (
+    targetLat = center.lat,
+    targetLng = center.lng,
+    radius = radiusKm,
+    back = daysBack,
+    spec = selectedSpecies,
+    spName = selectedSpeciesName,
+    sciName = selectedSciName
+  ) => {
     setIsLoading(true);
     try {
       const [sightingsRes, hotspotsRes] = await Promise.allSettled([
-        getMapSightings(targetLat, targetLng, radius, back, spec),
+        getMapSightings(targetLat, targetLng, radius, back, spec, spName, sciName),
         getMapHotspots(targetLat, targetLng, radius, back)
       ]);
 
@@ -639,8 +682,14 @@ const MapView = ({ species, autoShowRange = false, standalone = false }) => {
   };
 
   useEffect(() => {
-    loadMapData(center.lat, center.lng, radiusKm, daysBack, selectedSpecies);
-  }, [center.lat, center.lng, radiusKm, daysBack, selectedSpecies]);
+    loadMapData(center.lat, center.lng, radiusKm, daysBack, selectedSpecies, selectedSpeciesName, selectedSciName);
+  }, [radiusKm, daysBack, selectedSpecies, selectedSpeciesName, selectedSciName]);
+
+  useEffect(() => {
+    if (!selectedSpecies && !activeRangeSpecies) {
+      loadMapData(center.lat, center.lng, radiusKm, daysBack, '', '', '');
+    }
+  }, [center.lat, center.lng]);
 
   // Sync layer toggle changes
   useEffect(() => {
@@ -705,6 +754,8 @@ const MapView = ({ species, autoShowRange = false, standalone = false }) => {
       setFilteredSpeciesList([]);
       setIsSearchOpen(false);
       setSelectedSpecies('');
+      setSelectedSpeciesName('');
+      setSelectedSciName('');
       return;
     }
     const matches = fuzzySearchSpecies(q, speciesList);
@@ -713,27 +764,21 @@ const MapView = ({ species, autoShowRange = false, standalone = false }) => {
   };
 
   const handleSelectSpecies = (sp) => {
-    setSelectedSpecies(sp.name || sp.code);
+    setSelectedSpecies(sp.code || sp.name);
+    setSelectedSpeciesName(sp.name || '');
+    setSelectedSciName(sp.sci_name || '');
     setSpeciesSearchQuery(sp.name);
     setIsSearchOpen(false);
-
-    setTimeout(() => {
-      if (sightings.length > 0 && mapInstance.current) {
-        mapInstance.current.flyTo({
-          center: [sightings[0].lng, sightings[0].lat],
-          zoom: 11,
-          pitch: 0,
-          duration: 1600
-        });
-      }
-    }, 400);
   };
 
   const handleClearSearch = () => {
     setSelectedSpecies('');
+    setSelectedSpeciesName('');
+    setSelectedSciName('');
     setSpeciesSearchQuery('');
     setFilteredSpeciesList([]);
     setIsSearchOpen(false);
+    setShowHotspots(true);
   };
 
   const handleQuickSearchSubmit = (e) => {
@@ -742,6 +787,8 @@ const MapView = ({ species, autoShowRange = false, standalone = false }) => {
         handleSelectSpecies(filteredSpeciesList[0]);
       } else if (speciesSearchQuery.trim()) {
         setSelectedSpecies(speciesSearchQuery.trim());
+        setSelectedSpeciesName(speciesSearchQuery.trim());
+        setSelectedSciName('');
         setIsSearchOpen(false);
       }
     }
@@ -752,9 +799,14 @@ const MapView = ({ species, autoShowRange = false, standalone = false }) => {
     if (e) e.stopPropagation();
     try {
       setIsLoading(true);
-      const data = await getSpeciesRangeInfo(sp.name, sp.sci_name);
+      setSelectedSpecies(sp.code || sp.name);
+      setSelectedSpeciesName(sp.name || '');
+      setSelectedSciName(sp.sci_name || '');
+      setSpeciesSearchQuery(sp.name || '');
+      setShowHotspots(false);
+      const data = await getSpeciesRangeInfo(sp.name, sp.sci_name, sp.code);
       if (data?.success && data?.range_tile_url) {
-        handleToggleRangeMap(data);
+        activateRangeMap(data, { fitMap: true });
         setIsSearchOpen(false);
       } else {
         alert(`Global range data is not currently available for ${sp.name}.`);
@@ -839,6 +891,9 @@ const MapView = ({ species, autoShowRange = false, standalone = false }) => {
               <span className="range-pill-label">Global Range:</span>
               <span className="range-pill-species">
                 {activeRangeSpecies.common_name || activeRangeSpecies.name}
+                {activeRangeSpecies.total_occurrences > 0
+                  ? ` (${activeRangeSpecies.total_occurrences.toLocaleString()} records)`
+                  : ''}
               </span>
             </div>
             <div className="range-pill-actions">
@@ -1008,6 +1063,12 @@ const MapView = ({ species, autoShowRange = false, standalone = false }) => {
 
       {/* Floating Info & Status Footer (Clean Legend, No Overlap) */}
       <div className="map-legend-overlay">
+        {activeRangeSpecies && rangeMapVisible && (
+          <div className="legend-item">
+            <span className="legend-dot" style={{ background: '#ea580c' }}></span>
+            <span>Range Map</span>
+          </div>
+        )}
         {showHotspots && (
           <div className="legend-item">
             <span className="legend-dot hotspot-dot"></span>

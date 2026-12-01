@@ -60,11 +60,25 @@ export async function getSpeciesSightings(ebird_code) {
   return { sightings: [] };
 }
 
-export async function getMapSightings(lat, lng, dist = 50, back = 14, species_code = "") {
+export async function getMapSightings(
+  lat,
+  lng,
+  dist = 50,
+  back = 14,
+  species_code = "",
+  species_name = "",
+  sci_name = ""
+) {
   try {
     const params = { lat, lng, dist, back };
     if (species_code && species_code !== "all") {
       params.species_code = species_code;
+    }
+    if (species_name) {
+      params.species_name = species_name;
+    }
+    if (sci_name) {
+      params.sci_name = sci_name;
     }
     const response = await api.get('/api/map/sightings', { params });
     return response.data;
@@ -80,7 +94,7 @@ export async function getSpeciesImage(name, sci_name = "") {
     const response = await api.get('/api/species/image', { params });
     return response.data;
   } catch (error) {
-    return { name, thumbnail: null };
+    return { name, thumbnail: null, error: true };
   }
 }
 
@@ -103,10 +117,11 @@ export async function getHotspotSightings(locId, back = 14) {
   }
 }
 
-export async function getSpeciesRangeInfo(name, sci_name = "") {
+export async function getSpeciesRangeInfo(name, sci_name = "", code = "") {
   try {
     const params = { name };
     if (sci_name) params.sci_name = sci_name;
+    if (code) params.code = code;
     const response = await api.get('/api/species/range-info', { params });
     return response.data;
   } catch (error) {

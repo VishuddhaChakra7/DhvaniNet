@@ -173,8 +173,8 @@ const IdentificationView = ({
                   <SpectrogramView predictions={predictions} />
                 </div>
                 <div className="map-integration">
-                  <h2 className="section-title">Regional Distribution</h2>
-                  <MapView species={predictions.top_prediction} />
+                  <h2 className="section-title">Regional Distribution &amp; Range Map</h2>
+                  <MapView species={predictions.top_prediction} autoShowRange={true} />
                 </div>
               </div>
             </div>

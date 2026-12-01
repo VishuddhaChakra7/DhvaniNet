@@ -195,11 +195,17 @@ const HotspotModal = ({
                   <>
                     {/* Bird Photo */}
                     <div className="species-photo-container">
-                      <img 
-                        src={birdDetail?.thumbnail || selectedBird.thumbnail || 'https://images.unsplash.com/photo-1444464666168-49d633b86797?w=600&auto=format&fit=crop&q=80'} 
-                        alt={selectedBird.species_name} 
-                        className="species-detail-photo"
-                      />
+                      {(birdDetail?.thumbnail || selectedBird.thumbnail) ? (
+                        <img 
+                          src={birdDetail?.thumbnail || selectedBird.thumbnail} 
+                          alt={selectedBird.species_name} 
+                          className="species-detail-photo"
+                        />
+                      ) : (
+                        <div className="species-detail-photo" style={{ display: 'flex', alignItems: 'center', justifyContent: 'center', background: '#0f172a', color: '#94a3b8', fontSize: '0.85rem' }}>
+                          {selectedBird.common_name || selectedBird.species_name}
+                        </div>
+                      )}
                       <div className="species-photo-caption">
                         <span>{selectedBird.common_name || selectedBird.species_name}</span>
                       </div>

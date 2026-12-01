@@ -60,8 +60,8 @@ const History = ({ history = [], onSelect }) => {
       state: {
         species: {
           name: item.bird,
-          sci_name: item.sci_name || '',
-          code: (item.bird || '').toLowerCase().replace(/\s+/g, '_'),
+          sci_name: item.sci_name && item.sci_name !== 'Aves sp.' ? item.sci_name : '',
+          code: item.code || '',
           showRange: true
         },
         showRange: true

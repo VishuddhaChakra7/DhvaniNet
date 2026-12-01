@@ -89,7 +89,7 @@ const getTimeOfDayCategory = (timeStr) => {
   return 'Night Vocalization';
 };
 
-const SPECIES_CACHE_KEY = 'dhvaninet_species_meta_cache_v2';
+const SPECIES_CACHE_KEY = 'dhvaninet_species_meta_cache_v3';
 
 // Derive a concise ecological summary when a dedicated habitat string isn't defined
 const formatSpeciesSummary = (description) => {
@@ -244,9 +244,10 @@ const Dashboard = ({ fullPage, history = [] }) => {
       if (!speciesMap.has(name)) {
         speciesMap.set(name, {
           name,
+          code: item.code || '',
           sci_name: item.sci_name || cached.sci_name || metadata.sci_name || 'Aves sp.',
-          thumbnail: cached.thumbnail || item.thumbnail || metadata.thumbnail || null,
-          isLoadingMedia: !cached.fetched && !item.thumbnail && !metadata.thumbnail,
+          thumbnail: cached.thumbnail || item.thumbnail || null,
+          isLoadingMedia: !cached.fetched && !item.thumbnail,
           habitat: item.habitat || cached.habitat || metadata.habitat || formatSpeciesSummary(cached.description),
           status: item.status || cached.status || metadata.status || 'Least Concern (LC)',
           first_found: item.time,
@@ -747,8 +748,8 @@ const Dashboard = ({ fullPage, history = [] }) => {
       state: {
         species: {
           name: bird.name,
-          sci_name: bird.sci_name,
-          code: bird.name.toLowerCase().replace(/\s+/g, '_'),
+          sci_name: bird.sci_name && bird.sci_name !== 'Aves sp.' ? bird.sci_name : '',
+          code: bird.code || '',
           showRange: true
         },
         showRange: true

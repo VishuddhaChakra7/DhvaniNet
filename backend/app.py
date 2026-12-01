@@ -141,22 +141,28 @@ for info in bird_info.values():
     if s_name and c_name and c_name != "Unknown" and s_name not in BIRD_COMMON_NAMES:
         BIRD_COMMON_NAMES[s_name] = c_name
 
-# Build unified species registry (keyed by lowercase common_name) for fast taxonomy & ecology lookup
+# Build unified species registry (keyed by lowercase common_name and code) for fast taxonomy & ecology lookup
 SPECIES_REGISTRY = {}
+SPECIES_CODE_REGISTRY = {}
 SPECIES_IMAGE_CACHE = {}
+GBIF_TAXON_CACHE = {}
 
-def _register_species_entry(common_name, sci_name="", habitat="", status="", description=""):
+def _register_species_entry(common_name, sci_name="", habitat="", status="", description="", code=""):
     if not common_name or common_name == "Unknown":
         return
     key = common_name.strip().lower()
     existing = SPECIES_REGISTRY.get(key, {})
-    SPECIES_REGISTRY[key] = {
+    entry = {
         "common_name": common_name.strip(),
         "sci_name": sci_name.strip() if sci_name else existing.get("sci_name", ""),
         "habitat": habitat.strip() if habitat else existing.get("habitat", ""),
         "status": status.strip() if status else existing.get("status", ""),
         "description": description.strip() if description else existing.get("description", ""),
+        "code": code.strip().lower() if code else existing.get("code", ""),
     }
+    SPECIES_REGISTRY[key] = entry
+    if entry["code"]:
+        SPECIES_CODE_REGISTRY[entry["code"]] = entry
 
 # Populate from bird_common_names.json (350+ birds)
 for s_name, c_name in BIRD_COMMON_NAMES.items():
@@ -167,11 +173,13 @@ for csv_name in ["filtered_metadata.csv", "train_metadata.csv"]:
     csv_path = os.path.join(BASE_DIR, "model", csv_name)
     if os.path.exists(csv_path):
         try:
-            meta_df = pd.read_csv(csv_path)[["common_name", "scientific_name"]].drop_duplicates()
+            cols = ["primary_label", "common_name", "scientific_name"]
+            meta_df = pd.read_csv(csv_path)[cols].drop_duplicates()
             for _, row in meta_df.iterrows():
                 _register_species_entry(
                     str(row.get("common_name", "")),
-                    sci_name=str(row.get("scientific_name", ""))
+                    sci_name=str(row.get("scientific_name", "")),
+                    code=str(row.get("primary_label", ""))
                 )
         except Exception as reg_err:
             print(f"Warning: Failed reading {csv_name} for registry: {reg_err}")
@@ -192,6 +200,95 @@ if os.path.exists(encyc_registry_path):
                 )
     except Exception as enc_err:
         print(f"Warning: Failed loading encyclopedia registry: {enc_err}")
+
+
+def _clean_species_field(val):
+    s = (val or "").strip()
+    if s.lower() in ("", "unknown", "aves", "aves sp.", "all", "none", "null", "undefined"):
+        return ""
+    return s.split("(")[0].strip()
+
+
+def _resolve_gbif_taxon(name="", sci_name="", code=""):
+    """
+    Resolves a bird's common name, scientific name, or eBird code to its accepted
+    GBIF species taxonKey (strictly within class Aves, never falling back to taxonKey=212).
+    Returns (taxon_key, resolved_scientific_name, resolved_common_name).
+    """
+    raw_name = _clean_species_field(name)
+    raw_sci = _clean_species_field(sci_name)
+    raw_code = _clean_species_field(code).lower()
+
+    # Check local registries first (by eBird code, then by common name)
+    reg = None
+    if raw_code and raw_code in SPECIES_CODE_REGISTRY:
+        reg = SPECIES_CODE_REGISTRY[raw_code]
+    elif raw_name:
+        reg = (
+            SPECIES_REGISTRY.get(raw_name.lower())
+            or SPECIES_REGISTRY.get(raw_name.replace("-", " ").lower())
+            or SPECIES_CODE_REGISTRY.get(raw_name.lower())
+        )
+
+    resolved_common = (reg.get("common_name") if reg else "") or raw_name
+    resolved_sci = raw_sci or (reg.get("sci_name") if reg else "")
+
+    cache_key = f"{resolved_common.lower()}|{resolved_sci.lower()}|{raw_code}"
+    if cache_key in GBIF_TAXON_CACHE:
+        return GBIF_TAXON_CACHE[cache_key]
+
+    taxon_key = None
+    headers = {"User-Agent": "DhvaniNet-AvianBot/2.0"}
+
+    # 1. Exact scientific name match within Aves (preferred & unambiguous)
+    if resolved_sci:
+        try:
+            match_url = (
+                f"https://api.gbif.org/v1/species/match"
+                f"?name={urllib.parse.quote(resolved_sci)}&class=Aves"
+            )
+            mreq = urllib.request.Request(match_url, headers=headers)
+            with urllib.request.urlopen(mreq, timeout=5) as mres:
+                mdata = json.loads(mres.read().decode("utf-8"))
+                if (
+                    mdata.get("matchType") != "NONE"
+                    and mdata.get("rank") in ("SPECIES", "SUBSPECIES", "VARIETY", "GENUS")
+                ):
+                    candidate_key = mdata.get("acceptedUsageKey") or mdata.get("speciesKey") or mdata.get("usageKey")
+                    if candidate_key and int(candidate_key) != 212:
+                        taxon_key = int(candidate_key)
+                        resolved_sci = mdata.get("species") or mdata.get("canonicalName") or resolved_sci
+        except Exception as me:
+            print(f"GBIF scientific match error ({resolved_sci}): {me}")
+
+    # 2. Vernacular / common-name search scoped strictly to Class Aves (taxonKey 212)
+    if not taxon_key and resolved_common:
+        for query_str in [resolved_common, resolved_common.replace("-", " ")]:
+            if not query_str:
+                continue
+            try:
+                search_url = (
+                    f"https://api.gbif.org/v1/species/search"
+                    f"?q={urllib.parse.quote(query_str)}&rank=SPECIES&higherTaxonKey=212&limit=5"
+                )
+                sreq = urllib.request.Request(search_url, headers=headers)
+                with urllib.request.urlopen(sreq, timeout=5) as sres:
+                    results = json.loads(sres.read().decode("utf-8")).get("results", [])
+                    accepted = next((r for r in results if r.get("taxonomicStatus") == "ACCEPTED" and (r.get("nubKey") or r.get("key"))), None)
+                    pick = accepted or (results[0] if results else None)
+                    if pick:
+                        candidate_key = pick.get("nubKey") or pick.get("speciesKey") or pick.get("key")
+                        if candidate_key and int(candidate_key) != 212:
+                            taxon_key = int(candidate_key)
+                            resolved_sci = resolved_sci or pick.get("species") or pick.get("canonicalName") or ""
+                            break
+            except Exception as se:
+                print(f"GBIF species search error ({query_str}): {se}")
+
+    result = (taxon_key, resolved_sci, resolved_common)
+    if taxon_key:
+        GBIF_TAXON_CACHE[cache_key] = result
+    return result
 
 def resolve_species_common_name(binomial, species_key=None):
     """
@@ -520,7 +617,24 @@ def get_map_sightings():
         lng = float(request.args.get("lng", "-74.0060"))
         dist = min(int(request.args.get("dist", 50)), 500)
         back = min(int(request.args.get("back", 14)), 30)
-        species_code = request.args.get("species_code", "").strip().lower()
+        species_code = request.args.get("species_code", "").strip()
+        species_name = request.args.get("species_name", "").strip()
+        sci_name = request.args.get("sci_name", "").strip()
+
+        has_species_filter = bool(
+            (species_code and species_code.lower() != "all") or species_name or sci_name
+        )
+        filter_taxon_key = None
+        filter_sci = ""
+        filter_name = ""
+        filter_code = species_code.lower() if species_code and species_code.lower() != "all" else ""
+
+        if has_species_filter:
+            filter_taxon_key, filter_sci, filter_name = _resolve_gbif_taxon(
+                name=species_name or species_code,
+                sci_name=sci_name,
+                code=filter_code
+            )
 
         ebird_api_key = os.environ.get("EBIRD_API_KEY")
         sightings = []
@@ -537,56 +651,49 @@ def get_map_sightings():
                     "maxResults": 150
                 }
                 
-                if species_code and species_code != "all":
-                    url = f"https://api.ebird.org/v2/data/obs/geo/recent/{species_code}"
-                else:
+                if filter_code and filter_code in SPECIES_CODE_REGISTRY:
+                    url = f"https://api.ebird.org/v2/data/obs/geo/recent/{filter_code}"
+                elif not has_species_filter:
                     url = "https://api.ebird.org/v2/data/obs/geo/recent"
+                else:
+                    url = None
 
-                res = requests.get(url, headers=headers, params=params, timeout=8)
-                if res.status_code == 200:
-                    for obs in res.json():
-                        sightings.append({
-                            "id": f"ebird-{obs.get('subId', '')}-{obs.get('speciesCode', '')}",
-                            "species_name": obs.get("comName", "Unknown Bird"),
-                            "sci_name": obs.get("sciName", ""),
-                            "species_code": obs.get("speciesCode", ""),
-                            "lat": float(obs.get("lat")),
-                            "lng": float(obs.get("lng")),
-                            "locName": obs.get("locName", "Observation Location"),
-                            "howMany": obs.get("howMany", 1) or 1,
-                            "obsDt": obs.get("obsDt", ""),
-                            "subId": obs.get("subId", ""),
-                            "source": "ebird"
-                        })
+                if url:
+                    res = requests.get(url, headers=headers, params=params, timeout=8)
+                    if res.status_code == 200:
+                        for obs in res.json():
+                            sightings.append({
+                                "id": f"ebird-{obs.get('subId', '')}-{obs.get('speciesCode', '')}",
+                                "species_name": obs.get("comName", "Unknown Bird"),
+                                "sci_name": obs.get("sciName", ""),
+                                "species_code": obs.get("speciesCode", ""),
+                                "lat": float(obs.get("lat")),
+                                "lng": float(obs.get("lng")),
+                                "locName": obs.get("locName", "Observation Location"),
+                                "howMany": obs.get("howMany", 1) or 1,
+                                "obsDt": obs.get("obsDt", ""),
+                                "subId": obs.get("subId", ""),
+                                "source": "ebird"
+                            })
             except Exception as ebird_err:
                 print(f"eBird live sightings query error: {ebird_err}")
 
-        # 1b. If eBird is unavailable or empty, query GBIF open occurrences (millions of verified observations, no key required)
-        if not sightings:
+        # 1b. If eBird is unavailable or empty, query GBIF open occurrences
+        if not sightings and (not has_species_filter or filter_taxon_key):
             try:
-                # Query GBIF occurrence API within geographic bounding box of radius km
-                # 1 deg lat ~ 111km; 1 deg lng ~ 111km * cos(lat)
-                lat_delta = dist / 111.0
-                cos_lat = max(0.1, abs(math.cos(math.radians(lat))))
-                lng_delta = dist / (111.0 * cos_lat)
-
-                min_lat = max(-90.0, lat - lat_delta)
-                max_lat = min(90.0, lat + lat_delta)
-                min_lng = max(-180.0, lng - lng_delta)
-                max_lng = min(180.0, lng + lng_delta)
-
                 gbif_url = "https://api.gbif.org/v1/occurrence/search"
-                
-                # Fetch 300 sightings directly in a single fast, reliable request (GBIF maximum page size)
                 p = {
-                    "taxonKey": 212,  # Aves (Birds)
+                    "taxonKey": filter_taxon_key if filter_taxon_key else 212,
                     "hasCoordinate": "true",
-                    "decimalLatitude": f"{min_lat:.3f},{max_lat:.3f}",
-                    "decimalLongitude": f"{min_lng:.3f},{max_lng:.3f}",
-                    "limit": 300
+                    "limit": 150 if has_species_filter else 300
                 }
-                if species_code and species_code != "all":
-                    p["q"] = species_code
+                if not has_species_filter:
+                    # Scope general feed to the local radius around map center
+                    lat_delta = dist / 111.0
+                    cos_lat = max(0.1, abs(math.cos(math.radians(lat))))
+                    lng_delta = dist / (111.0 * cos_lat)
+                    p["decimalLatitude"] = f"{max(-90.0, lat - lat_delta):.3f},{min(90.0, lat + lat_delta):.3f}"
+                    p["decimalLongitude"] = f"{max(-180.0, lng - lng_delta):.3f},{min(180.0, lng + lng_delta):.3f}"
 
                 req_obj = urllib.request.Request(
                     f"{gbif_url}?{urllib.parse.urlencode(p)}",
@@ -599,7 +706,7 @@ def get_map_sightings():
                     rec_lat = r.get("decimalLatitude")
                     rec_lng = r.get("decimalLongitude")
                     if rec_lat is not None and rec_lng is not None:
-                        sp_name = r.get("vernacularName") or r.get("species") or r.get("scientificName") or "Wild Bird"
+                        sp_name = r.get("vernacularName") or filter_name or r.get("species") or r.get("scientificName") or "Wild Bird"
                         photo_url = None
                         for media_item in r.get("media", []):
                             if media_item.get("type") == "StillImage" and media_item.get("identifier"):
@@ -609,7 +716,7 @@ def get_map_sightings():
                         sightings.append({
                             "id": f"gbif-{r.get('key', random.random())}",
                             "species_name": sp_name,
-                            "sci_name": r.get("scientificName", ""),
+                            "sci_name": r.get("scientificName", "") or filter_sci,
                             "species_code": str(r.get("speciesKey", "")),
                             "lat": float(rec_lat),
                             "lng": float(rec_lng),
@@ -624,14 +731,21 @@ def get_map_sightings():
             except Exception as gbif_err:
                 print(f"GBIF open query note: {gbif_err}")
 
-        # Fallback to local dataset coordinates (all 734+ records, or filtered by species)
+        # Fallback to local dataset coordinates (strictly filtered by species if species filter is active)
         if not sightings and os.path.exists(METADATA_PATH):
             try:
                 df = pd.read_csv(METADATA_PATH).dropna(subset=['latitude', 'longitude'])
-                if species_code and species_code != "all":
-                    matches = df[df["primary_label"] == species_code]
+                if has_species_filter:
+                    mask = pd.Series(False, index=df.index)
+                    if filter_code:
+                        mask = mask | (df["primary_label"].astype(str).str.lower() == filter_code)
+                    target_name = (filter_name or species_name).lower()
+                    if target_name:
+                        mask = mask | (df["common_name"].astype(str).str.lower() == target_name)
+                    if filter_sci:
+                        mask = mask | (df["scientific_name"].astype(str).str.lower() == filter_sci.lower())
+                    matches = df[mask].head(150)
                 else:
-                    # Return up to 150 points across the dataset
                     matches = df.sample(min(150, len(df))) if len(df) > 0 else df
 
                 # Load encyclopedia for nice common names
@@ -1061,98 +1175,108 @@ def get_hotspot_sightings(loc_id):
 @app.route('/api/species/range-info', methods=['GET'])
 def get_species_range_info():
     """
-    Resolves a species name to its GBIF taxonKey and returns:
-      - taxonKey
-      - global occurrence density raster tile URL template
+    Resolves a species name/code to its accepted GBIF taxonKey and returns:
+      - taxon_key & range_available flag (never falls back to generic Class Aves 212)
+      - Web-Mercator (EPSG:3857) global occurrence density raster tile URL
+      - Global geographic bounding box & total occurrence count from GBIF capabilities
       - Wikipedia verified photo & bio
       - prototype audio (if available in DhvaniNet model library)
     """
     name = request.args.get("name", "").strip()
     sci_name = request.args.get("sci_name", "").strip()
+    code = request.args.get("code", "").strip()
 
-    if not name and not sci_name:
+    if not name and not sci_name and not code:
         return jsonify({"detail": "name or sci_name required"}), 400
 
     try:
-        taxon_key = None
-        scientific_name = sci_name
+        taxon_key, scientific_name, resolved_common = _resolve_gbif_taxon(
+            name=name, sci_name=sci_name, code=code
+        )
+        display_name = resolved_common or _clean_species_field(name) or scientific_name
 
-        # 1. Resolve taxonKey via GBIF species match if scientific name available
-        if scientific_name:
-            clean_sci = scientific_name.split('(')[0].strip()
-            match_url = f"https://api.gbif.org/v1/species/match?name={urllib.parse.quote(clean_sci)}"
+        range_tile_url = None
+        bounds = None
+        total_occurrences = 0
+
+        if taxon_key:
+            range_tile_url = (
+                f"https://api.gbif.org/v2/map/occurrence/density/{{z}}/{{x}}/{{y}}@1x.png"
+                f"?taxonKey={taxon_key}&srs=EPSG:3857&bin=hex&hexPerTile=40&style=classic-noborder.poly"
+            )
             try:
-                mreq = urllib.request.Request(match_url, headers={"User-Agent": "DhvaniNet-AvianBot/2.0"})
-                with urllib.request.urlopen(mreq, timeout=5) as mres:
-                    match_data = json.loads(mres.read().decode('utf-8'))
-                    taxon_key = match_data.get("usageKey") or match_data.get("speciesKey")
-            except Exception as me:
-                print(f"GBIF match error: {me}")
+                cap_url = f"https://api.gbif.org/v2/map/occurrence/density/capabilities.json?taxonKey={taxon_key}"
+                creq = urllib.request.Request(cap_url, headers={"User-Agent": "DhvaniNet-AvianBot/2.0"})
+                with urllib.request.urlopen(creq, timeout=5) as cres:
+                    cap = json.loads(cres.read().decode("utf-8"))
+                    total_occurrences = int(cap.get("total", 0) or 0)
+                    min_lat = cap.get("minLat")
+                    max_lat = cap.get("maxLat")
+                    min_lng = cap.get("minLng")
+                    max_lng = cap.get("maxLng")
+                    if all(v is not None for v in (min_lat, max_lat, min_lng, max_lng)):
+                        c_min_lng = max(-175.0, min(175.0, float(min_lng)))
+                        c_max_lng = max(-175.0, min(175.0, float(max_lng)))
+                        c_min_lat = max(-65.0, min(72.0, float(min_lat)))
+                        c_max_lat = max(-65.0, min(72.0, float(max_lat)))
+                        if c_min_lng < c_max_lng and c_min_lat < c_max_lat:
+                            bounds = [[c_min_lng, c_min_lat], [c_max_lng, c_max_lat]]
+            except Exception as cap_err:
+                print(f"GBIF capabilities lookup note: {cap_err}")
 
-        # 2. If no taxonKey yet, query GBIF species match by common name
-        if not taxon_key and name:
-            clean_name = name.split('(')[0].strip()
-            q_url = f"https://api.gbif.org/v1/species/match?name={urllib.parse.quote(clean_name)}"
-            try:
-                qreq = urllib.request.Request(q_url, headers={"User-Agent": "DhvaniNet-AvianBot/2.0"})
-                with urllib.request.urlopen(qreq, timeout=5) as qres:
-                    q_data = json.loads(qres.read().decode('utf-8'))
-                    taxon_key = q_data.get("usageKey") or q_data.get("speciesKey")
-            except Exception as qe:
-                print(f"GBIF species match by name error: {qe}")
-
-        # Default fallback to class Aves (Birds = 212) if individual species key not resolved
-        if not taxon_key:
-            taxon_key = 212
-
-        # 3. GBIF density raster tile URL (styled in orangeHeat.point or green.point)
-        range_tile_url = f"https://api.gbif.org/v2/map/occurrence/density/{{z}}/{{x}}/{{y}}@1x.png?taxonKey={taxon_key}&style=orangeHeat.point"
-
-        # 4. Fetch Wikipedia Image & Bio
+        # Fetch Wikipedia Image & Bio cleanly via shared helpers
+        headers = {"User-Agent": "DhvaniNet-AvianBot/2.0 (https://github.com/DhvaniNet; info@dhvaninet.org)"}
         thumbnail = None
-        bio = f"{name or scientific_name} is a wild bird species."
-        wiki_candidates = [n for n in [name, scientific_name] if n]
-        for w_cand in wiki_candidates:
-            clean_cand = w_cand.split('(')[0].strip()
+        bio = ""
+        for cand in [display_name, display_name.replace("-", " "), scientific_name]:
+            clean_cand = _clean_species_field(cand)
+            if not clean_cand:
+                continue
             try:
-                wiki_url = f"https://en.wikipedia.org/api/rest_v1/page/summary/{urllib.parse.quote(clean_cand)}"
-                wreq = urllib.request.Request(wiki_url, headers={"User-Agent": "DhvaniNet-AvianBot/2.0"})
-                with urllib.request.urlopen(wreq, timeout=5) as wres:
-                    wdata = json.loads(wres.read().decode('utf-8'))
-                    thumbnail = wdata.get("thumbnail", {}).get("source") or wdata.get("originalimage", {}).get("source")
-                    if wdata.get("extract"):
-                        bio = wdata.get("extract")
-                    if thumbnail and bio:
-                        break
+                info = _fetch_wiki_summary(clean_cand, headers)
+                if not info:
+                    continue
+                if not bio and info.get("extract"):
+                    bio = info["extract"]
+                if info.get("thumbnail"):
+                    thumbnail = info["thumbnail"]
+                    break
             except Exception:
                 continue
 
-        # 5. Check if species exists in local prototype library
+        if not thumbnail:
+            try:
+                fb = _fetch_wiki_search_image(scientific_name or display_name, headers)
+                if fb:
+                    thumbnail = fb.get("thumbnail")
+                    if not bio and fb.get("extract"):
+                        bio = fb["extract"]
+            except Exception:
+                pass
+
+        if not bio:
+            bio = f"{display_name or scientific_name} is a wild bird species."
+
+        # Check if species exists in local prototype library
         prototype_audio = None
-        label_map_path = os.path.join(BASE_DIR, "model", "label_map.json")
-        if os.path.exists(label_map_path):
-            with open(label_map_path, "r") as lf:
-                lmap = json.load(lf)
-                target_str = (name or "").lower()
-                for code_str, label_val in lmap.items():
-                    label_str = str(code_str).lower()
-                    if label_str in target_str or (target_str and target_str in label_str):
-                        proto_file = f"/static/prototypes/{code_str}.wav"
-                        prototype_audio = proto_file
-                        break
+        reg_code = (SPECIES_REGISTRY.get(display_name.lower(), {}).get("code") or code or "").lower()
+        if reg_code and reg_code in label_map:
+            prototype_audio = f"/static/prototypes/{reg_code}.wav"
 
         return jsonify({
             "success": True,
-            "name": name,
+            "name": display_name,
             "scientific_name": scientific_name,
             "taxon_key": taxon_key,
+            "range_available": bool(taxon_key and range_tile_url),
             "range_tile_url": range_tile_url,
+            "bounds": bounds,
+            "total_occurrences": total_occurrences,
             "thumbnail": thumbnail,
             "bio": bio,
             "prototype_audio": prototype_audio
         })
     except Exception as e:
-        import traceback
         traceback.print_exc()
         return jsonify({"detail": str(e)}), 500
 
