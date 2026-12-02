@@ -229,7 +229,7 @@ function AppContent() {
               } />
               <Route path="/explorer" element={
                 <ProtectedRoute>
-                  <Explorer />
+                  <Explorer history={history} />
                 </ProtectedRoute>
               } />
               <Route path="*" element={<Navigate to="/identify" replace />} />
