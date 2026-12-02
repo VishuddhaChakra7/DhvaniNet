@@ -151,6 +151,26 @@ function AppContent() {
     setFileInfo(null);
   };
 
+  const handleDeleteSpecies = (speciesName) => {
+    if (!speciesName) return;
+    setHistory((prev) => {
+      const updated = prev.filter(
+        (item) => (item.bird || '').toLowerCase() !== speciesName.toLowerCase()
+      );
+      try {
+        localStorage.setItem('dhvaninet_history', JSON.stringify(updated));
+      } catch (e) {}
+      return updated;
+    });
+  };
+
+  const handleClearHistory = () => {
+    setHistory([]);
+    try {
+      localStorage.setItem('dhvaninet_history', JSON.stringify([]));
+    } catch (e) {}
+  };
+
   const pageVariants = {
     initial: { opacity: 0, x: 10 },
     enter: { opacity: 1, x: 0 },
@@ -214,7 +234,12 @@ function AppContent() {
               } />
               <Route path="/dashboard" element={
                 <ProtectedRoute>
-                  <Dashboard fullPage history={history} />
+                  <Dashboard
+                    fullPage
+                    history={history}
+                    onDeleteSpecies={handleDeleteSpecies}
+                    onClearHistory={handleClearHistory}
+                  />
                 </ProtectedRoute>
               } />
               <Route path="/history" element={

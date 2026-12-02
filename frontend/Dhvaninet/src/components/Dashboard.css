@@ -868,6 +868,12 @@
   box-shadow: 0 2px 8px rgba(15, 23, 42, 0.14);
 }
 
+.journal-strip-actions {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+}
+
 .journal-log-new-btn {
   display: inline-flex;
   align-items: center;
@@ -888,6 +894,71 @@
   border-color: #059669;
   color: #ffffff;
   box-shadow: 0 3px 10px rgba(5, 150, 105, 0.22);
+}
+
+.journal-clear-all-btn {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  padding: 7px 12px;
+  border-radius: 9999px;
+  background: #ffffff;
+  border: 1px solid #e2e8f0;
+  color: #64748b;
+  font-size: 0.75rem;
+  font-weight: 600;
+  cursor: pointer;
+  transition: all 0.16s ease;
+}
+
+.journal-clear-all-btn:hover {
+  background: #fef2f2;
+  border-color: #fecaca;
+  color: #dc2626;
+}
+
+.journal-confirm-pill {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  background: #fef2f2;
+  border: 1px solid #fca5a5;
+  border-radius: 9999px;
+  padding: 2px 6px 2px 4px;
+}
+
+.confirm-delete-yes {
+  background: #dc2626;
+  color: #ffffff;
+  border: none;
+  border-radius: 9999px;
+  padding: 4px 10px;
+  font-size: 0.72rem;
+  font-weight: 700;
+  cursor: pointer;
+}
+
+.confirm-delete-yes:hover {
+  background: #b91c1c;
+}
+
+.confirm-delete-no {
+  background: transparent;
+  border: none;
+  color: #991b1b;
+  font-size: 0.75rem;
+  font-weight: 700;
+  width: 22px;
+  height: 22px;
+  border-radius: 50%;
+  cursor: pointer;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+}
+
+.confirm-delete-no:hover {
+  background: rgba(220, 38, 38, 0.12);
 }
 
 /* ======================================================= */
@@ -1014,10 +1085,80 @@
   flex: 1;
 }
 
+.journal-card-title-row {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 10px;
+}
+
 .journal-card-header-titles {
   display: flex;
   flex-direction: column;
   gap: 2px;
+  min-width: 0;
+}
+
+.card-delete-btn {
+  width: 28px;
+  height: 28px;
+  border-radius: 8px;
+  border: 1px solid transparent;
+  background: transparent;
+  color: #94a3b8;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  cursor: pointer;
+  flex-shrink: 0;
+  transition: all 0.15s ease;
+}
+
+.card-delete-btn:hover {
+  background: #fef2f2;
+  border-color: #fecaca;
+  color: #dc2626;
+}
+
+.card-delete-confirm {
+  display: inline-flex;
+  align-items: center;
+  gap: 3px;
+  background: #fef2f2;
+  border: 1px solid #fca5a5;
+  border-radius: 9999px;
+  padding: 2px 4px;
+  flex-shrink: 0;
+}
+
+.card-delete-yes {
+  background: #dc2626;
+  color: #ffffff;
+  border: none;
+  border-radius: 9999px;
+  padding: 3px 8px;
+  font-size: 0.68rem;
+  font-weight: 700;
+  cursor: pointer;
+}
+
+.card-delete-yes:hover {
+  background: #b91c1c;
+}
+
+.card-delete-no {
+  background: transparent;
+  border: none;
+  color: #991b1b;
+  font-size: 0.7rem;
+  font-weight: 700;
+  width: 18px;
+  height: 18px;
+  border-radius: 50%;
+  cursor: pointer;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
 }
 
 .journal-common-name {

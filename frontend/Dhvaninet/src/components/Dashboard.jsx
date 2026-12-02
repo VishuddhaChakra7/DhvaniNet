@@ -27,7 +27,8 @@ import {
   Compass,
   ChevronRight,
   Eye,
-  EyeOff
+  EyeOff,
+  Trash2
 } from 'lucide-react';
 import {
   Chart as ChartJS,
@@ -103,7 +104,7 @@ const formatSpeciesSummary = (description) => {
   return `${firstSentence.slice(0, 112).trimEnd()}...`;
 };
 
-const Dashboard = ({ fullPage, history = [] }) => {
+const Dashboard = ({ fullPage, history = [], onDeleteSpecies, onClearHistory }) => {
   const navigate = useNavigate();
 
   // Primary view tabs: 'journal' (Birder's Journal & Life List), 'milestones' (Avian Achievements), or 'insights' (Telemetry & Charts)
@@ -119,6 +120,10 @@ const Dashboard = ({ fullPage, history = [] }) => {
 
   // Milestones filter: 'all', 'unlocked', 'locked'
   const [milestoneFilter, setMilestoneFilter] = useState('all');
+
+  // Inline delete confirmation states (prevents accidental one-click removal)
+  const [confirmDeleteBird, setConfirmDeleteBird] = useState(null);
+  const [confirmClearAll, setConfirmClearAll] = useState(false);
 
   // Toggle visibility of top 5 summary stat cards (persisted in localStorage)
   const [showStats, setShowStats] = useState(() => {
@@ -952,10 +957,44 @@ const Dashboard = ({ fullPage, history = [] }) => {
                     </button>
                   ))}
                 </div>
-                <button className="journal-log-new-btn" onClick={() => navigate('/identify')}>
-                  <Compass size={14} />
-                  <span>Log Bird Sound</span>
-                </button>
+                <div className="journal-strip-actions">
+                  <button className="journal-log-new-btn" onClick={() => navigate('/identify')}>
+                    <Compass size={14} />
+                    <span>Log Bird Sound</span>
+                  </button>
+
+                  {onClearHistory && (
+                    confirmClearAll ? (
+                      <div className="journal-confirm-pill">
+                        <button
+                          className="confirm-delete-yes"
+                          onClick={() => {
+                            onClearHistory();
+                            setConfirmClearAll(false);
+                          }}
+                        >
+                          Confirm Clear
+                        </button>
+                        <button
+                          className="confirm-delete-no"
+                          onClick={() => setConfirmClearAll(false)}
+                          title="Cancel"
+                        >
+                          ✕
+                        </button>
+                      </div>
+                    ) : (
+                      <button
+                        className="journal-clear-all-btn"
+                        onClick={() => setConfirmClearAll(true)}
+                        title="Delete all detections from journal"
+                      >
+                        <Trash2 size={13} />
+                        <span>Clear All</span>
+                      </button>
+                    )
+                  )}
+                </div>
               </div>
 
               {/* Species Life List Discovery Grid */}
@@ -988,9 +1027,43 @@ const Dashboard = ({ fullPage, history = [] }) => {
 
                       {/* Card Content with Crisp Naturalist Spacing */}
                       <div className="journal-card-body">
-                        <div className="journal-card-header-titles">
-                          <h3 className="journal-common-name">{bird.name}</h3>
-                          <p className="journal-sci-name">{bird.sci_name}</p>
+                        <div className="journal-card-title-row">
+                          <div className="journal-card-header-titles">
+                            <h3 className="journal-common-name">{bird.name}</h3>
+                            <p className="journal-sci-name">{bird.sci_name}</p>
+                          </div>
+
+                          {onDeleteSpecies && (
+                            confirmDeleteBird === bird.name ? (
+                              <div className="card-delete-confirm">
+                                <button
+                                  className="card-delete-yes"
+                                  onClick={() => {
+                                    onDeleteSpecies(bird.name);
+                                    setConfirmDeleteBird(null);
+                                  }}
+                                >
+                                  Delete
+                                </button>
+                                <button
+                                  className="card-delete-no"
+                                  onClick={() => setConfirmDeleteBird(null)}
+                                  title="Cancel"
+                                >
+                                  ✕
+                                </button>
+                              </div>
+                            ) : (
+                              <button
+                                className="card-delete-btn"
+                                onClick={() => setConfirmDeleteBird(bird.name)}
+                                title={`Remove ${bird.name} from journal`}
+                                aria-label={`Delete ${bird.name}`}
+                              >
+                                <Trash2 size={14} />
+                              </button>
+                            )
+                          )}
                         </div>
 
                         <p className="journal-habitat-text">{bird.habitat}</p>
