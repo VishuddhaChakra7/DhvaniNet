@@ -867,6 +867,50 @@
   color: #0f172a;
 }
 
+.journal-toolbar-right {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  flex-wrap: wrap;
+}
+
+.journal-view-switcher {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  background: #f1f5f9;
+  border: 1px solid #cbd5e1;
+  border-radius: 9999px;
+  padding: 4px;
+  height: 46px;
+}
+
+.view-switch-btn {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  height: 36px;
+  padding: 0 13px;
+  border-radius: 9999px;
+  border: none;
+  background: transparent;
+  color: #64748b;
+  font-size: 0.78rem;
+  font-weight: 600;
+  cursor: pointer;
+  transition: all 0.16s ease;
+}
+
+.view-switch-btn:hover {
+  color: #0f172a;
+}
+
+.view-switch-btn.active {
+  background: #ffffff;
+  color: #0f766e;
+  box-shadow: 0 1px 4px rgba(15, 23, 42, 0.08);
+}
+
 .minimal-journal-sort-pill {
   display: flex;
   align-items: center;
@@ -1073,7 +1117,7 @@
 .journal-card-media {
   position: relative;
   width: 100%;
-  height: 184px;
+  height: 204px;
   overflow: hidden;
   background: #0f172a;
 }
@@ -1095,11 +1139,37 @@
   inset: 0;
   background: linear-gradient(
     to bottom,
-    rgba(15, 23, 42, 0.28) 0%,
+    rgba(15, 23, 42, 0.24) 0%,
     transparent 38%,
-    rgba(15, 23, 42, 0.32) 100%
+    rgba(15, 23, 42, 0.84) 100%
   );
   pointer-events: none;
+}
+
+.journal-media-title-overlay {
+  position: absolute;
+  left: 14px;
+  right: 14px;
+  bottom: 12px;
+  z-index: 2;
+  pointer-events: none;
+}
+
+.journal-media-title-overlay .journal-common-name {
+  color: #ffffff;
+  font-size: 1.08rem;
+  font-weight: 700;
+  margin: 0;
+  line-height: 1.22;
+  text-shadow: 0 1px 4px rgba(15, 23, 42, 0.45);
+}
+
+.journal-media-title-overlay .journal-sci-name {
+  color: rgba(241, 245, 249, 0.88);
+  font-size: 0.77rem;
+  font-style: italic;
+  margin: 2px 0 0;
+  text-shadow: 0 1px 3px rgba(15, 23, 42, 0.4);
 }
 
 .journal-bird-placeholder {
@@ -1156,14 +1226,235 @@
   font-weight: 700;
   padding: 4px 9px;
   border-radius: 9999px;
+  opacity: 0;
+  transform: translateY(-2px);
+  transition: opacity 0.18s ease, transform 0.18s ease;
+}
+
+.species-journal-card:hover .journal-status-tag,
+.species-journal-card.is-expanded .journal-status-tag {
+  opacity: 1;
+  transform: translateY(0);
 }
 
 .journal-card-body {
-  padding: 14px 18px 16px;
+  padding: 11px 14px 12px;
   display: flex;
   flex-direction: column;
   gap: 0;
   flex: 1;
+}
+
+.journal-card-quick-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+}
+
+.quick-stat-pills {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 5px;
+  min-width: 0;
+}
+
+.quick-stat-pill {
+  display: inline-flex;
+  align-items: center;
+  padding: 3px 8px;
+  border-radius: 9999px;
+  background: #f8fafc;
+  border: 1px solid #e2e8f0;
+  color: #334155;
+  font-size: 0.7rem;
+  font-weight: 600;
+  white-space: nowrap;
+}
+
+.quick-stat-pill.muted {
+  color: #64748b;
+}
+
+.quick-stat-pill.conf.high {
+  background: #ecfdf5;
+  border-color: #a7f3d0;
+  color: #065f46;
+}
+
+.quick-stat-pill.conf.mid {
+  background: #fffbeb;
+  border-color: #fde68a;
+  color: #b45309;
+}
+
+/* Compact Table / List View */
+.journal-table-wrapper {
+  background: #ffffff;
+  border: 1px solid #e2e8f0;
+  border-radius: 18px;
+  overflow-x: auto;
+  box-shadow: 0 2px 10px rgba(15, 23, 42, 0.04);
+}
+
+.journal-life-table {
+  width: 100%;
+  border-collapse: collapse;
+  text-align: left;
+}
+
+.journal-life-table thead th {
+  padding: 12px 16px;
+  font-size: 0.72rem;
+  font-weight: 700;
+  text-transform: uppercase;
+  letter-spacing: 0.04em;
+  color: #64748b;
+  background: #f8fafc;
+  border-bottom: 1px solid #e2e8f0;
+  white-space: nowrap;
+}
+
+.journal-life-table thead th.table-actions-col {
+  text-align: right;
+}
+
+.journal-life-table tbody td {
+  padding: 12px 16px;
+  border-bottom: 1px solid #f1f5f9;
+  vertical-align: middle;
+}
+
+.journal-life-table tbody tr:last-child td {
+  border-bottom: none;
+}
+
+.journal-life-table tbody tr:hover {
+  background: #f8fafc;
+}
+
+.table-species-cell {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  min-width: 220px;
+}
+
+.table-bird-thumb {
+  width: 44px;
+  height: 44px;
+  border-radius: 10px;
+  object-fit: cover;
+  object-position: center 22%;
+  flex-shrink: 0;
+  border: 1px solid #e2e8f0;
+}
+
+.table-bird-thumb.placeholder {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  background: #f1f5f9;
+  color: #64748b;
+}
+
+.table-species-names {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+}
+
+.table-name-row {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 7px;
+}
+
+.table-common-name {
+  font-size: 0.9rem;
+  font-weight: 700;
+  color: #0f172a;
+}
+
+.table-status-tag {
+  font-size: 0.65rem;
+  font-weight: 700;
+  padding: 2px 7px;
+  border-radius: 9999px;
+  background: #ecfdf5;
+  color: #065f46;
+  border: 1px solid #a7f3d0;
+}
+
+.table-sci-name {
+  font-size: 0.76rem;
+  font-style: italic;
+  color: #64748b;
+}
+
+.table-logs-text {
+  font-size: 0.8rem;
+  font-weight: 600;
+  color: #0f766e;
+  white-space: nowrap;
+}
+
+.table-chorus-cell {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  white-space: nowrap;
+}
+
+.table-date-sub {
+  font-size: 0.72rem;
+  color: #64748b;
+}
+
+.table-actions-cell {
+  display: flex;
+  align-items: center;
+  justify-content: flex-end;
+  gap: 6px;
+}
+
+.table-action-pill {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  padding: 6px 10px;
+  border-radius: 8px;
+  font-size: 0.74rem;
+  font-weight: 600;
+  cursor: pointer;
+  white-space: nowrap;
+  transition: all 0.15s ease;
+}
+
+.table-action-pill.range {
+  background: #ecfdf5;
+  border: 1px solid #a7f3d0;
+  color: #065f46;
+}
+
+.table-action-pill.range:hover {
+  background: #059669;
+  border-color: #059669;
+  color: #ffffff;
+}
+
+.table-action-pill.ai {
+  background: #f8fafc;
+  border: 1px solid #cbd5e1;
+  color: #1e293b;
+}
+
+.table-action-pill.ai:hover {
+  background: #0f172a;
+  border-color: #0f172a;
+  color: #ffffff;
 }
 
 .journal-card-title-row {
