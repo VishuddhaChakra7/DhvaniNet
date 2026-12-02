@@ -1,4 +1,5 @@
 import React, { useState, useRef, useEffect } from 'react';
+import { useLocation, useNavigate } from 'react-router-dom';
 import ReactMarkdown from 'react-markdown';
 import { 
   ArrowUp, 
@@ -35,6 +36,8 @@ const PLACEHOLDERS = [
 ];
 
 const Explorer = () => {
+  const location = useLocation();
+  const navigate = useNavigate();
   const [messages, setMessages] = useState([]);
   const [input, setInput] = useState('');
   const [loading, setLoading] = useState(false);
@@ -42,6 +45,31 @@ const Explorer = () => {
   const [imageB64, setImageB64] = useState(null);         // base64 to send
   const messagesEndRef = useRef(null);
   const fileInputRef = useRef(null);
+  const inputRef = useRef(null);
+
+  // Pre-populate chat input when navigated from Dashboard, History, Map, or PredictionCard ("Ask AvianAI")
+  useEffect(() => {
+    const state = location.state;
+    if (!state) return;
+
+    let prefill = '';
+    if (typeof state.prefilledQuery === 'string' && state.prefilledQuery.trim()) {
+      prefill = state.prefilledQuery.trim();
+    } else if (state.prefilledSpecies) {
+      const sp = state.prefilledSpecies;
+      const spName = sp.name || sp.common_name || sp.species_name || '';
+      const spSci = sp.scientific_name || sp.sci_name || '';
+      if (spName) {
+        prefill = `Tell me about the ${spName}${spSci ? ` (${spSci})` : ''} that I identified. What are its distinctive vocalizations, field marks, and habitat?`;
+      }
+    }
+
+    if (prefill) {
+      setInput(prefill);
+      setTimeout(() => inputRef.current?.focus(), 60);
+      navigate(location.pathname, { replace: true, state: {} });
+    }
+  }, [location.state, location.pathname, navigate]);
 
   // Typewriter Cycling Placeholder Effect
   const [placeholderText, setPlaceholderText] = useState('');
@@ -289,6 +317,7 @@ const Explorer = () => {
             </button>
 
             <input
+              ref={inputRef}
               type="text"
               className="hero-input"
               placeholder={placeholderText || "Ask anything about any bird..."}
@@ -455,6 +484,7 @@ const Explorer = () => {
               </button>
 
               <input
+                ref={inputRef}
                 type="text"
                 className="thread-input"
                 placeholder={imagePreview ? "Ask about this bird..." : (placeholderText || "Ask a follow-up or paste an image...")}

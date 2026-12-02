@@ -412,9 +412,9 @@ const MapView = ({ species, autoShowRange = false, standalone = false }) => {
       bearing: 0,
       maxPitch: 0,
       terrain: false,
+      navigationControl: 'top-right',
+      geolocateControl: false,
     });
-
-    map.addControl(new maptilersdk.NavigationControl({ showCompass: true }), 'top-right');
 
     map.on('load', () => {
       mapLoadedRef.current = true;

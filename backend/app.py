@@ -1458,13 +1458,16 @@ def chat_explorer():
                 "suggested_prompts": []
             })
 
-        genai_client = genai.Client(api_key=gemini_api_key)
+        genai_client = getattr(app, "_genai_client", None)
+        if genai_client is None:
+            genai_client = genai.Client(api_key=gemini_api_key, http_options={"timeout": 15000})
+            app._genai_client = genai_client
 
         # Format conversation context
         system_instruction = """
-You are AvianGPT (DhvaniAI), an intelligent, conversational ornithology and wildlife AI assistant.
+You are AvianGPT (DhvaniAI), a fast, concise ornithology and wildlife AI assistant.
 You specialize in bird identification, behaviors, vocalizations, migration patterns, habitats, anatomy, and global conservation.
-Provide clear, engaging, beautifully structured answers with markdown formatting (bullet points, bold text).
+Provide clear, crisp, well-structured answers with markdown formatting (bullet points, bold text) without unnecessary filler.
 
 If the user uploads an image, first identify what bird is in the image (or confirm there is no bird), then answer their question.
 
@@ -1514,7 +1517,7 @@ Also provide 3 suggested short follow-up questions at the very end in:
                 print(f"Failed to decode image: {img_err}")
         content_parts.append(messages_prompt)
 
-        candidate_models = ["gemini-flash-lite-latest", "gemini-3.1-flash-lite", "gemini-3.8-flash"]
+        candidate_models = ["gemini-3.5-flash-lite", "gemini-flash-lite-latest", "gemini-3.5-flash"]
         response = None
         last_err = None
         for m in candidate_models:
@@ -1575,7 +1578,7 @@ Also provide 3 suggested short follow-up questions at the very end in:
                         "lng": float(user_lng),
                         "dist": 500
                     }
-                    ebird_res = requests.get(url, headers=headers, params=params, timeout=5)
+                    ebird_res = requests.get(url, headers=headers, params=params, timeout=2.5)
                     if ebird_res.status_code == 200:
                         obs_data = ebird_res.json()
                         for obs in obs_data:
