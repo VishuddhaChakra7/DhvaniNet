@@ -44,33 +44,29 @@ const PLACEHOLDERS = [
   "How can I recognize a Barn Swallow call in flight?"
 ];
 
-const STARTER_CARDS = [
+const QUICK_PROMPTS = [
   {
     id: 'photo-id',
     icon: Camera,
-    title: 'Identify from Photo',
-    subtitle: 'Upload or Ctrl+V paste any bird snapshot',
+    label: 'Identify from photo',
     action: 'upload'
   },
   {
     id: 'compare',
     icon: Bird,
-    title: 'Compare Similar Species',
-    subtitle: 'Field marks between Crow vs. Raven',
+    label: 'Crow vs. Raven',
     prompt: 'What are the key field marks and vocal differences between a Crow and a Raven?'
   },
   {
     id: 'calls',
     icon: Volume2,
-    title: 'Vocalization Guide',
-    subtitle: 'How birds use dawn chorus & alarm calls',
+    label: 'Dawn chorus calls',
     prompt: 'Why do songbirds sing most intensely during the dawn chorus, and how do alarm calls differ?'
   },
   {
     id: 'migration',
     icon: Compass,
-    title: 'Migration & Flyways',
-    subtitle: 'How Arctic Terns navigate across oceans',
+    label: 'Arctic Tern flyways',
     prompt: 'How do Arctic Terns navigate over 40,000 miles during annual migration?'
   }
 ];
@@ -86,10 +82,12 @@ const Explorer = ({ history = [] }) => {
   const [imageB64, setImageB64] = useState(null);
   const [copiedIdx, setCopiedIdx] = useState(null);
   const [speciesThumbMap, setSpeciesThumbMap] = useState({});
+  const [isDragging, setIsDragging] = useState(false);
 
   const messagesEndRef = useRef(null);
   const fileInputRef = useRef(null);
   const inputRef = useRef(null);
+  const dragCounterRef = useRef(0);
 
   // Recent unique detected species from user's history for 1-click quick exploration
   const recentBirds = useMemo(() => {
@@ -240,8 +238,27 @@ const Explorer = ({ history = [] }) => {
     return () => window.removeEventListener('paste', handlePasteEvent);
   }, []);
 
+  const handleDragEnter = (e) => {
+    e.preventDefault();
+    dragCounterRef.current += 1;
+    if (e.dataTransfer?.types?.includes('Files')) {
+      setIsDragging(true);
+    }
+  };
+
+  const handleDragLeave = (e) => {
+    e.preventDefault();
+    dragCounterRef.current -= 1;
+    if (dragCounterRef.current <= 0) {
+      dragCounterRef.current = 0;
+      setIsDragging(false);
+    }
+  };
+
   const handleDrop = (e) => {
     e.preventDefault();
+    dragCounterRef.current = 0;
+    setIsDragging(false);
     if (e.dataTransfer?.files?.length > 0) {
       for (let i = 0; i < e.dataTransfer.files.length; i++) {
         const file = e.dataTransfer.files[i];
@@ -346,10 +363,39 @@ const Explorer = ({ history = [] }) => {
 
   return (
     <div
-      className={`explorer-page ${isThreadActive ? 'thread-active' : 'centered-home'}`}
+      className={`explorer-page ${isThreadActive ? 'thread-active' : 'centered-home'} ${isDragging ? 'is-dragging' : ''}`}
+      onDragEnter={handleDragEnter}
+      onDragLeave={handleDragLeave}
       onDrop={handleDrop}
       onDragOver={(e) => e.preventDefault()}
     >
+      {/* Subtle architectural & acoustic backdrop */}
+      <div className="explorer-backdrop" aria-hidden="true">
+        <div className="backdrop-glow backdrop-glow-top" />
+        <div className="backdrop-glow backdrop-glow-side" />
+        <div className="backdrop-dot-grid" />
+        <svg className="backdrop-contours" viewBox="0 0 1200 720" fill="none" preserveAspectRatio="xMidYMid slice">
+          <circle cx="600" cy="340" r="190" stroke="url(#contourGrad)" strokeWidth="1" strokeDasharray="3 7" />
+          <circle cx="600" cy="340" r="295" stroke="url(#contourGrad)" strokeWidth="0.9" />
+          <circle cx="600" cy="340" r="415" stroke="url(#contourGrad)" strokeWidth="0.75" strokeDasharray="2 9" />
+          <path d="M-40 530 C 210 475, 410 585, 620 520 C 830 455, 1020 555, 1240 495" stroke="url(#waveGrad)" strokeWidth="1" />
+          <path d="M-40 568 C 240 518, 430 618, 650 558 C 860 500, 1040 588, 1240 535" stroke="url(#waveGrad)" strokeWidth="0.8" />
+          <defs>
+            <linearGradient id="contourGrad" x1="200" y1="60" x2="1000" y2="620" gradientUnits="userSpaceOnUse">
+              <stop offset="0%" stopColor="#10a37f" stopOpacity="0.22" />
+              <stop offset="50%" stopColor="#0f766e" stopOpacity="0.09" />
+              <stop offset="100%" stopColor="#0f172a" stopOpacity="0.14" />
+            </linearGradient>
+            <linearGradient id="waveGrad" x1="0" y1="520" x2="1200" y2="520" gradientUnits="userSpaceOnUse">
+              <stop offset="0%" stopColor="#10a37f" stopOpacity="0" />
+              <stop offset="35%" stopColor="#10a37f" stopOpacity="0.18" />
+              <stop offset="65%" stopColor="#0f766e" stopOpacity="0.16" />
+              <stop offset="100%" stopColor="#0f172a" stopOpacity="0" />
+            </linearGradient>
+          </defs>
+        </svg>
+      </div>
+
       {/* Hidden shared file input */}
       <input
         ref={fileInputRef}
@@ -367,9 +413,10 @@ const Explorer = ({ history = [] }) => {
             <span className="explorer-brand-icon">
               <Sparkles size={14} />
             </span>
-            <div>
+            <div className="explorer-brand-text">
               <span className="explorer-brand-title">AvianAI Explorer</span>
-              <span className="explorer-brand-sub">Ornithology &amp; Photo ID Assistant</span>
+              <span className="explorer-brand-divider" />
+              <span className="explorer-brand-sub">Field Naturalist</span>
             </div>
           </div>
           <button className="explorer-reset-btn" onClick={handleClearChat} title="Start a fresh conversation">
@@ -384,9 +431,11 @@ const Explorer = ({ history = [] }) => {
         /* HOME SCREEN                  */
         /* ============================ */
         <div className="explorer-hero">
-          <h1 className="explorer-heading">What would you like to discover about birds?</h1>
+          <h1 className="explorer-heading">
+            What would you like to discover <span className="heading-accent">about birds?</span>
+          </h1>
           <p className="explorer-subheading">
-            Ask about species ecology, vocalizations, or migration—or drop a photo to identify any bird instantly.
+            Species ecology, vocalizations, and flyways — or drop a photo to identify any bird.
           </p>
 
           {imagePreview && (
@@ -411,19 +460,34 @@ const Explorer = ({ history = [] }) => {
               onClick={() => fileInputRef.current?.click()}
               title="Upload or paste a bird photo (Ctrl+V)"
             >
-              <ImagePlus size={18} />
+              <ImagePlus size={17} />
             </button>
 
             <input
               ref={inputRef}
               type="text"
               className="hero-input"
-              placeholder={imagePreview ? 'Ask a question about this bird...' : (placeholderText || 'Ask anything about birds...')}
+              placeholder={
+                isDragging
+                  ? 'Drop bird photo here to identify...'
+                  : imagePreview
+                  ? 'Ask a question about this bird...'
+                  : placeholderText || 'Ask anything about birds...'
+              }
               value={input}
               onChange={(e) => setInput(e.target.value)}
               onPaste={handlePasteEvent}
               autoFocus
             />
+
+            {!input && !imagePreview && (
+              <span className="search-shortcut-cue" aria-hidden="true">
+                <kbd>Ctrl</kbd>
+                <span>+</span>
+                <kbd>V</kbd>
+                <span className="cue-text">photo</span>
+              </span>
+            )}
 
             <button
               type="submit"
@@ -431,38 +495,29 @@ const Explorer = ({ history = [] }) => {
               disabled={!input.trim() && !imagePreview}
               title="Send message"
             >
-              <ArrowUp size={18} />
+              <ArrowUp size={17} />
             </button>
           </form>
 
-          <p className="hero-image-hint">
-            Tip: Drag &amp; drop or press <strong>Ctrl+V</strong> anywhere to attach a bird photo
-          </p>
-
-          {/* 2x2 Starter Cards */}
-          <div className="explorer-starter-grid">
-            {STARTER_CARDS.map((card) => {
-              const IconComp = card.icon;
+          {/* Minimal Quick Prompt Pills */}
+          <div className="explorer-quick-pills">
+            {QUICK_PROMPTS.map((item) => {
+              const IconComp = item.icon;
               return (
                 <button
-                  key={card.id}
+                  key={item.id}
                   type="button"
-                  className="starter-card"
+                  className="quick-prompt-pill"
                   onClick={() => {
-                    if (card.action === 'upload') {
+                    if (item.action === 'upload') {
                       fileInputRef.current?.click();
                     } else {
-                      handleSendMessage(card.prompt);
+                      handleSendMessage(item.prompt);
                     }
                   }}
                 >
-                  <div className="starter-card-icon">
-                    <IconComp size={16} />
-                  </div>
-                  <div className="starter-card-text">
-                    <span className="starter-card-title">{card.title}</span>
-                    <span className="starter-card-sub">{card.subtitle}</span>
-                  </div>
+                  <IconComp size={14} className="quick-pill-icon" />
+                  <span>{item.label}</span>
                 </button>
               );
             })}
@@ -471,7 +526,10 @@ const Explorer = ({ history = [] }) => {
           {/* Quick-Ask Recent Audio Detections */}
           {recentBirds.length > 0 && (
             <div className="explorer-recent-strip">
-              <span className="recent-strip-label">Explore your detections:</span>
+              <span className="recent-strip-label">
+                <span className="recent-live-dot" />
+                From your logs
+              </span>
               <div className="recent-strip-chips">
                 {recentBirds.map((b) => (
                   <button
@@ -484,7 +542,6 @@ const Explorer = ({ history = [] }) => {
                       )
                     }
                   >
-                    <Bird size={12} />
                     <span>{b.name}</span>
                   </button>
                 ))}
