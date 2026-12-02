@@ -384,11 +384,6 @@ const Explorer = ({ history = [] }) => {
         /* HOME SCREEN                  */
         /* ============================ */
         <div className="explorer-hero">
-          <div className="explorer-badge-pill">
-            <Sparkles size={13} />
-            <span>AvianAI • Ornithology &amp; Visual ID</span>
-          </div>
-
           <h1 className="explorer-heading">What would you like to discover about birds?</h1>
           <p className="explorer-subheading">
             Ask about species ecology, vocalizations, or migration—or drop a photo to identify any bird instantly.
