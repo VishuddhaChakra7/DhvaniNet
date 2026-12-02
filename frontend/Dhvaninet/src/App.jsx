@@ -182,7 +182,12 @@ function AppContent() {
         onOpenSettings={() => setSettingsOpen(true)}
       />
 
-      <main className="main-content">
+      <main
+        className="main-content"
+        onMouseDown={() => {
+          if (sidebarOpen) setSidebarOpen(false);
+        }}
+      >
         <AnimatePresence mode="wait">
           <motion.div
             key={location.pathname}

@@ -98,7 +98,12 @@ const Sidebar = ({
 
       <div className="sidebar-footer">
         <div className="user-profile-wrapper">
-          <div className="user-profile" onClick={onOpenSettings} style={{ cursor: 'pointer' }}>
+          <div
+            className="user-profile"
+            onClick={onOpenSettings}
+            style={{ cursor: 'pointer' }}
+            title={!open ? `${displayName} • Settings` : 'Settings'}
+          >
             <div className="avatar">{userInitial}</div>
             <div className="user-info">
               <div className="username" title={user?.email}>{displayName}</div>
