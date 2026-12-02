@@ -950,36 +950,117 @@ def get_species_image():
         }), 200
 
 # -------------------------------------------------------------
+# -------------------------------------------------------------
 # Hotspots & Species Range Map Endpoints
 # -------------------------------------------------------------
 
-# Curated regional hotspot fallback registry for offline / unauthenticated states
-CURATED_HOTSPOTS = [
-    # Bangalore / Karnataka
-    {"locId": "L1956551", "locName": "Lalbagh Botanical Garden", "lat": 12.9507, "lng": 77.5847, "numSpeciesAllTime": 184, "latestObsDt": "2026-11-20", "city": "Bangalore"},
-    {"locId": "L1968234", "locName": "Cubbon Park", "lat": 12.9762, "lng": 77.5929, "numSpeciesAllTime": 128, "latestObsDt": "2026-11-22", "city": "Bangalore"},
-    {"locId": "L4512980", "locName": "Hebbal Lake & Bird Sanctuary", "lat": 13.0425, "lng": 77.5892, "numSpeciesAllTime": 215, "latestObsDt": "2026-11-25", "city": "Bangalore"},
-    {"locId": "L2891045", "locName": "Bannerghatta National Park", "lat": 12.8003, "lng": 77.5772, "numSpeciesAllTime": 162, "latestObsDt": "2026-11-19", "city": "Bangalore"},
-    {"locId": "L3341901", "locName": "Kaikondrahalli Lake", "lat": 12.9125, "lng": 77.6784, "numSpeciesAllTime": 174, "latestObsDt": "2026-11-24", "city": "Bangalore"},
-    {"locId": "L4412098", "locName": "Agara Lake", "lat": 12.9234, "lng": 77.6321, "numSpeciesAllTime": 165, "latestObsDt": "2026-11-23", "city": "Bangalore"},
-    {"locId": "L5012391", "locName": "Jakkur Lake", "lat": 13.0784, "lng": 77.6083, "numSpeciesAllTime": 191, "latestObsDt": "2026-11-24", "city": "Bangalore"},
-    {"locId": "L5891204", "locName": "Ranganathittu Bird Sanctuary", "lat": 12.4244, "lng": 76.6575, "numSpeciesAllTime": 224, "latestObsDt": "2026-11-21", "city": "Mysore"},
+# Official eBird Observation Dataset (EOD) published openly on GBIF
+EBIRD_GBIF_DATASET_KEY = "4fa7b334-ce0d-4e88-aaae-2e0c138d049e"
 
-    # Delhi / NCR
-    {"locId": "L1491023", "locName": "Okhla Bird Sanctuary", "lat": 28.5584, "lng": 77.3094, "numSpeciesAllTime": 320, "latestObsDt": "2026-11-22", "city": "Delhi"},
-    {"locId": "L1492044", "locName": "Sultanpur National Park", "lat": 28.4622, "lng": 76.8925, "numSpeciesAllTime": 290, "latestObsDt": "2026-11-20", "city": "Delhi"},
-    {"locId": "L1501200", "locName": "Asola Bhatti Wildlife Sanctuary", "lat": 28.4720, "lng": 77.2410, "numSpeciesAllTime": 195, "latestObsDt": "2026-11-21", "city": "Delhi"},
+# In-memory caches for live hotspot discovery & reverse-geocoded place names
+_HOTSPOT_GEO_CACHE = {}       # (lat_key, lng_key, dist) -> {"ts": float, "hotspots": list}
+_HOTSPOT_DETAIL_CACHE = {}    # locId -> {"locId", "locName", "lat", "lng", "numSpeciesAllTime", ...}
+_HOTSPOT_SIGHTINGS_CACHE = {} # locId -> {"ts": float, "species": list, "locName": str}
+_HOTSPOT_CACHE_TTL = 1800     # 30 minutes
 
-    # North America / Global
-    {"locId": "L109144", "locName": "Central Park - The Ramble", "lat": 40.7812, "lng": -73.9665, "numSpeciesAllTime": 285, "latestObsDt": "2026-11-24", "city": "New York"},
-    {"locId": "L120912", "locName": "Jamaica Bay Wildlife Refuge", "lat": 40.6174, "lng": -73.8242, "numSpeciesAllTime": 332, "latestObsDt": "2026-11-23", "city": "New York"},
-    {"locId": "L289100", "locName": "Forest Park, Portland", "lat": 45.5428, "lng": -122.7420, "numSpeciesAllTime": 154, "latestObsDt": "2026-11-21", "city": "Portland"},
-]
+
+def _reverse_geocode_place(lat, lng, fallback_label):
+    """Resolve a human-readable natural/place name for hotspot coordinates via Photon (OSM)."""
+    try:
+        url = f"https://photon.komoot.io/reverse?lat={lat}&lon={lng}&limit=1"
+        req = urllib.request.Request(url, headers={"User-Agent": "DhvaniNet-AvianBot/2.0"})
+        with urllib.request.urlopen(req, timeout=4) as res:
+            data = json.loads(res.read().decode("utf-8"))
+        features = data.get("features") or []
+        if features:
+            props = features[0].get("properties") or {}
+            name = (
+                props.get("name")
+                or props.get("locality")
+                or props.get("district")
+                or props.get("city")
+            )
+            if name:
+                return str(name).strip()
+    except Exception:
+        pass
+    return fallback_label
+
+
+def _fetch_gbif_ebird_hotspot_detail(loc_id, obs_count):
+    """Fetch real coordinates, species count, and region metadata for a real eBird locId via GBIF EOD."""
+    cached = _HOTSPOT_DETAIL_CACHE.get(loc_id)
+    if cached:
+        updated = dict(cached)
+        updated["obsCount"] = max(int(obs_count or 0), int(updated.get("obsCount") or 0))
+        return updated
+
+    gbif_url = "https://api.gbif.org/v1/occurrence/search"
+    params = {
+        "datasetKey": EBIRD_GBIF_DATASET_KEY,
+        "locality": loc_id,
+        "facet": "speciesKey",
+        "facetLimit": 500,
+        "limit": 1,
+    }
+    full_url = f"{gbif_url}?{urllib.parse.urlencode(params)}"
+
+    for attempt in range(2):
+        try:
+            req = urllib.request.Request(full_url, headers={"User-Agent": "DhvaniNet-AvianBot/2.0"})
+            with urllib.request.urlopen(req, timeout=8) as res:
+                data = json.loads(res.read().decode("utf-8"))
+            results = data.get("results") or []
+            if not results:
+                return None
+
+            row = results[0]
+            h_lat = row.get("decimalLatitude")
+            h_lng = row.get("decimalLongitude")
+            if h_lat is None or h_lng is None:
+                return None
+
+            facets = data.get("facets") or []
+            species_counts = facets[0].get("counts", []) if facets else []
+            num_species = len(species_counts) if species_counts else 1
+
+            county = (row.get("county") or "").strip()
+            state = (row.get("stateProvince") or "").strip()
+            country = (row.get("countryCode") or "").strip()
+            region_parts = [p for p in (county, state, country) if p]
+            subnational_label = ", ".join(region_parts) if region_parts else "eBird Region"
+
+            fallback_name = f"eBird Hotspot {loc_id}" + (f" · {county or state}" if (county or state) else "")
+            loc_name = _reverse_geocode_place(float(h_lat), float(h_lng), fallback_name)
+
+            detail = {
+                "locId": loc_id,
+                "locName": loc_name,
+                "subnational2Name": subnational_label,
+                "lat": float(h_lat),
+                "lng": float(h_lng),
+                "numSpeciesAllTime": int(num_species),
+                "obsCount": int(obs_count or data.get("count") or 0),
+                "latestObsDt": (row.get("eventDate") or "")[:10] or "Recent",
+                "source": "ebird_gbif_live",
+            }
+            _HOTSPOT_DETAIL_CACHE[loc_id] = detail
+            return detail
+        except Exception as err:
+            if attempt == 0:
+                import time as _t
+                _t.sleep(0.35)
+                continue
+            print(f"GBIF eBird hotspot detail lookup failed for {loc_id}: {err}")
+            return None
+
 
 @app.route('/api/map/hotspots', methods=['GET'])
 def get_map_hotspots():
     """
-    Returns verified birding hotspots near coordinates.
+    Returns real eBird birding hotspots near coordinates.
+    Priority 1: Live eBird API v2 (/v2/ref/hotspot/geo) when EBIRD_API_KEY is configured.
+    Priority 2: Official eBird Observation Dataset via GBIF (datasetKey 4fa7b334-...) + OSM place resolution.
     Query params: lat, lng, dist (km, default 50), back (days, default 14)
     """
     try:
@@ -991,7 +1072,7 @@ def get_map_hotspots():
         ebird_api_key = os.environ.get("EBIRD_API_KEY")
         hotspots = []
 
-        # 1. Fetch live hotspots from eBird API if key is valid
+        # 1. Fetch live hotspots directly from eBird API v2 if key is configured
         if ebird_api_key and ebird_api_key != "your-ebird-api-key" and ebird_api_key.strip() != "":
             try:
                 headers = {"x-ebirdapitoken": ebird_api_key}
@@ -1006,42 +1087,62 @@ def get_map_hotspots():
                 res = requests.get(url, headers=headers, params=params, timeout=6)
                 if res.status_code == 200:
                     for h in res.json():
+                        region_parts = [p for p in (h.get("subnational2Code"), h.get("subnational1Code"), h.get("countryCode")) if p]
                         hotspots.append({
                             "locId": h.get("locId"),
-                            "locName": h.get("locName", "Birding Hotspot"),
+                            "locName": h.get("locName", "eBird Hotspot"),
+                            "subnational2Name": ", ".join(region_parts) if region_parts else "eBird Region",
                             "lat": float(h.get("lat")),
                             "lng": float(h.get("lng")),
-                            "numSpeciesAllTime": h.get("numSpeciesAllTime", 50),
+                            "numSpeciesAllTime": int(h.get("numSpeciesAllTime") or 0),
                             "latestObsDt": h.get("latestObsDt", "Recent"),
                             "source": "ebird_live"
                         })
-                    print(f"Loaded {len(hotspots)} hotspots from eBird API.")
+                    print(f"Loaded {len(hotspots)} hotspots from live eBird API.")
             except Exception as ebird_err:
                 print(f"eBird hotspot query error: {ebird_err}")
 
-        # 2. Filter from curated registry within radius if eBird returns empty / no key
+        # 2. Live eBird Observation Dataset via GBIF (zero-key global real eBird hotspots)
         if not hotspots:
-            for ch in CURATED_HOTSPOTS:
-                # Calculate distance using Haversine formula
-                R = 6371.0
-                phi1 = math.radians(lat)
-                phi2 = math.radians(ch["lat"])
-                dphi = math.radians(ch["lat"] - lat)
-                dlambda = math.radians(ch["lng"] - lng)
-                a = math.sin(dphi/2.0)**2 + math.cos(phi1)*math.cos(phi2)*math.sin(dlambda/2.0)**2
-                c = 2 * math.atan2(math.sqrt(a), math.sqrt(1-a))
-                km_dist = R * c
-                if km_dist <= dist * 1.5:  # Slightly generous radius for regional coverage
-                    hotspots.append({
-                        "locId": ch["locId"],
-                        "locName": ch["locName"],
-                        "lat": ch["lat"],
-                        "lng": ch["lng"],
-                        "numSpeciesAllTime": ch["numSpeciesAllTime"],
-                        "latestObsDt": ch["latestObsDt"],
-                        "distance_km": round(km_dist, 1),
-                        "source": "curated_registry"
-                    })
+            import time as _t
+            from concurrent.futures import ThreadPoolExecutor
+
+            cache_key = (round(lat, 2), round(lng, 2), dist)
+            cached_geo = _HOTSPOT_GEO_CACHE.get(cache_key)
+            if cached_geo and (_t.time() - cached_geo["ts"] < _HOTSPOT_CACHE_TTL):
+                hotspots = cached_geo["hotspots"]
+            else:
+                deg_lat = max(0.08, min(dist / 111.0, 0.45))
+                deg_lng = max(0.08, min(dist / (111.0 * max(math.cos(math.radians(lat)), 0.25)), 0.45))
+                facet_url = "https://api.gbif.org/v1/occurrence/search?" + urllib.parse.urlencode({
+                    "datasetKey": EBIRD_GBIF_DATASET_KEY,
+                    "hasCoordinate": "true",
+                    "decimalLatitude": f"{lat - deg_lat:.4f},{lat + deg_lat:.4f}",
+                    "decimalLongitude": f"{lng - deg_lng:.4f},{lng + deg_lng:.4f}",
+                    "facet": "locality",
+                    "facetLimit": 35,
+                    "limit": 0,
+                })
+                try:
+                    req = urllib.request.Request(facet_url, headers={"User-Agent": "DhvaniNet-AvianBot/2.0"})
+                    with urllib.request.urlopen(req, timeout=10) as res:
+                        facet_data = json.loads(res.read().decode("utf-8"))
+                    facets = facet_data.get("facets") or []
+                    loc_counts = facets[0].get("counts", []) if facets else []
+                    # Keep authentic eBird locality IDs (L...) ordered by observation activity
+                    top_locs = [item for item in loc_counts if str(item.get("name", "")).startswith("L")][:24]
+
+                    if top_locs:
+                        with ThreadPoolExecutor(max_workers=3) as pool:
+                            resolved = list(pool.map(
+                                lambda it: _fetch_gbif_ebird_hotspot_detail(it["name"], it.get("count", 0)),
+                                top_locs
+                            ))
+                        hotspots = [h for h in resolved if h is not None]
+                        if hotspots:
+                            _HOTSPOT_GEO_CACHE[cache_key] = {"ts": _t.time(), "hotspots": hotspots}
+                except Exception as gbif_hs_err:
+                    print(f"GBIF eBird hotspot discovery error: {gbif_hs_err}")
 
         return jsonify({
             "success": True,
@@ -1055,15 +1156,23 @@ def get_map_hotspots():
         traceback.print_exc()
         return jsonify({"detail": str(e)}), 500
 
+
 @app.route('/api/hotspot/<loc_id>/sightings', methods=['GET'])
 def get_hotspot_sightings(loc_id):
     """
-    Returns all bird species recently observed at a specific hotspot.
+    Returns bird species observed at a specific eBird hotspot (locId).
+    Priority 1: Live eBird API v2 (/v2/data/obs/{locId}/recent) when EBIRD_API_KEY is configured.
+    Priority 2: Official eBird Observation Dataset via GBIF filtered directly by locality=locId.
     """
     try:
+        import time as _t
+
         back = min(int(request.args.get("back", 14)), 30)
         ebird_api_key = os.environ.get("EBIRD_API_KEY")
         species_list = []
+
+        cached_meta = _HOTSPOT_DETAIL_CACHE.get(loc_id)
+        hotspot_name = (cached_meta or {}).get("locName") or request.args.get("locName") or f"eBird Hotspot {loc_id}"
 
         # 1. Fetch from eBird API if key is available
         if ebird_api_key and ebird_api_key != "your-ebird-api-key" and ebird_api_key.strip() != "":
@@ -1076,49 +1185,46 @@ def get_hotspot_sightings(loc_id):
                     for obs in res.json():
                         species_list.append({
                             "species_name": obs.get("comName", "Unknown Bird"),
+                            "common_name": obs.get("comName", "Unknown Bird"),
                             "sci_name": obs.get("sciName", ""),
                             "species_code": obs.get("speciesCode", ""),
                             "howMany": obs.get("howMany", 1) or 1,
                             "obsDt": obs.get("obsDt", ""),
-                            "locName": obs.get("locName", ""),
+                            "locName": obs.get("locName", hotspot_name),
                             "subId": obs.get("subId", ""),
                             "source": "ebird"
                         })
+                    if species_list and species_list[0].get("locName"):
+                        hotspot_name = species_list[0]["locName"]
             except Exception as obs_err:
                 print(f"eBird hotspot sightings error: {obs_err}")
 
-        # 2. If eBird is unavailable, query GBIF occurrences around hotspot coordinates
+        # 2. If eBird API is unavailable, query GBIF eBird dataset directly for this exact locality ID
         if not species_list:
-            hotspot_info = next((h for h in CURATED_HOTSPOTS if h["locId"] == loc_id), None)
-            if hotspot_info:
-                h_lat = hotspot_info["lat"]
-                h_lng = hotspot_info["lng"]
-                lat_box = 0.03
-                lng_box = 0.03
-
+            cached_s = _HOTSPOT_SIGHTINGS_CACHE.get(loc_id)
+            if cached_s and (_t.time() - cached_s["ts"] < _HOTSPOT_CACHE_TTL):
+                species_list = cached_s["species"]
+                hotspot_name = cached_s.get("locName", hotspot_name)
+            else:
                 gbif_url = "https://api.gbif.org/v1/occurrence/search"
                 gbif_params = {
-                    "taxonKey": 212,
-                    "hasCoordinate": "true",
-                    "decimalLatitude": f"{h_lat - lat_box:.3f},{h_lat + lat_box:.3f}",
-                    "decimalLongitude": f"{h_lng - lng_box:.3f},{h_lng + lng_box:.3f}",
-                    "limit": 100
+                    "datasetKey": EBIRD_GBIF_DATASET_KEY,
+                    "locality": loc_id,
+                    "limit": 120,
                 }
                 gbif_req = urllib.request.Request(
                     f"{gbif_url}?{urllib.parse.urlencode(gbif_params)}",
                     headers={"User-Agent": "DhvaniNet-AvianBot/2.0"}
                 )
                 try:
-                    with urllib.request.urlopen(gbif_req, timeout=6) as response:
+                    with urllib.request.urlopen(gbif_req, timeout=8) as response:
                         gbif_data = json.loads(response.read().decode('utf-8'))
                         seen_species = set()
                         for r in gbif_data.get("results", []):
                             raw_species = r.get("species") or ""
                             raw_sci = r.get("scientificName") or raw_species or ""
-                            # Extract clean binomial (e.g. "Psittacula krameri" without author/date)
                             clean_sci = raw_species or raw_sci.split('(')[0].strip()
                             words = clean_sci.split()
-                            # A valid avian species must be a binomial (at least 2 words, with second word lowercase letters)
                             if len(words) < 2 or not words[1].isalpha() or not words[1].islower():
                                 continue
                             binomial = f"{words[0]} {words[1]}"
@@ -1127,7 +1233,6 @@ def get_hotspot_sightings(loc_id):
                                 continue
                             seen_species.add(binomial.lower())
 
-                            # Resolve common name: vernacularName -> dictionary -> GBIF vernacular lookup -> titlecase binomial
                             vernacular = r.get("vernacularName")
                             if not vernacular:
                                 vernacular = resolve_species_common_name(binomial, species_key=r.get("speciesKey"))
@@ -1148,17 +1253,19 @@ def get_hotspot_sightings(loc_id):
                                 "species_code": str(r.get("speciesKey", "")),
                                 "howMany": r.get("individualCount", 1) or 1,
                                 "obsDt": (r.get("eventDate") or "")[:10] or "Recent Observation",
-                                "locName": hotspot_info["locName"],
-                                "subId": "",
-                                "source": "gbif_hotspot",
+                                "locName": hotspot_name,
+                                "subId": r.get("eventID", ""),
+                                "source": "ebird_gbif",
                                 "thumbnail": photo_url
                             })
+                    if species_list:
+                        _HOTSPOT_SIGHTINGS_CACHE[loc_id] = {
+                            "ts": _t.time(),
+                            "species": species_list,
+                            "locName": hotspot_name
+                        }
                 except Exception as gbif_err:
-                    print(f"GBIF hotspot query error: {gbif_err}")
-
-        # Find hotspot metadata
-        matched_hotspot = next((h for h in CURATED_HOTSPOTS if h["locId"] == loc_id), None)
-        hotspot_name = matched_hotspot["locName"] if matched_hotspot else (species_list[0]["locName"] if species_list else "Hotspot")
+                    print(f"GBIF eBird hotspot sightings error for {loc_id}: {gbif_err}")
 
         return jsonify({
             "success": True,

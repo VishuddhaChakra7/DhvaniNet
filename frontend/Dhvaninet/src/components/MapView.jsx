@@ -291,8 +291,12 @@ const MapView = ({ species, autoShowRange = false, standalone = false }) => {
         properties: {
           locId: h.locId,
           locName: h.locName,
-          numSpeciesAllTime: h.numSpeciesAllTime || 50,
+          subnational2Name: h.subnational2Name || '',
+          numSpeciesAllTime: h.numSpeciesAllTime || 0,
+          numChecklistsAllTime: h.numChecklistsAllTime ?? null,
+          obsCount: h.obsCount ?? null,
           latestObsDt: h.latestObsDt || 'Recent',
+          source: h.source || '',
           lat: h.lat,
           lng: h.lng
         }
@@ -459,16 +463,27 @@ const MapView = ({ species, autoShowRange = false, standalone = false }) => {
         }
       });
 
-      // Individual Hotspot Pin
+      // Individual Hotspot Pin — eBird 8-tier species richness spectrum
       map.addLayer({
         id: 'unclustered-hotspot',
         type: 'circle',
         source: 'ebird-hotspots',
         filter: ['!', ['has', 'point_count']],
         paint: {
-          'circle-color': '#f59e0b',
+          'circle-color': [
+            'step',
+            ['coalesce', ['get', 'numSpeciesAllTime'], 0],
+            '#0ea5e9',
+            50, '#22c55e',
+            100, '#16a34a',
+            150, '#eab308',
+            200, '#f59e0b',
+            250, '#ea580c',
+            300, '#dc2626',
+            400, '#991b1b'
+          ],
           'circle-radius': 11,
-          'circle-stroke-width': 3,
+          'circle-stroke-width': 2.5,
           'circle-stroke-color': '#ffffff'
         }
       });

@@ -15,12 +15,18 @@ import './HotspotPopupCard.css';
 const HotspotPopupCard = ({ hotspot, onClose, onViewDetails }) => {
   if (!hotspot) return null;
 
-  const speciesCount = hotspot.numSpeciesAllTime || 120;
-  const checklistCount = hotspot.numChecklistsAllTime || Math.round(speciesCount * 2.2);
-  const locationSubtitle = hotspot.subnational2Name || "Bengaluru Urban, IN-KA";
-  const locId = hotspot.locId || "L2210459";
-  const lat = hotspot.lat || 12.9818;
-  const lng = hotspot.lng || 77.6212;
+  const speciesCount = hotspot.numSpeciesAllTime ?? 0;
+  const hasChecklistCount = hotspot.numChecklistsAllTime != null && hotspot.numChecklistsAllTime !== '';
+  const secondaryCount = hasChecklistCount
+    ? hotspot.numChecklistsAllTime
+    : (hotspot.obsCount ?? null);
+  const secondaryLabel = hasChecklistCount ? 'Checklists' : 'Observations';
+  const locId = hotspot.locId || '';
+  const lat = Number(hotspot.lat ?? 0);
+  const lng = Number(hotspot.lng ?? 0);
+  const locationSubtitle =
+    hotspot.subnational2Name ||
+    `${lat.toFixed(3)}, ${lng.toFixed(3)}`;
 
   // Color tier badge matching eBird color spectrum
   const getSpeciesColor = (count) => {
@@ -76,18 +82,20 @@ const HotspotPopupCard = ({ hotspot, onClose, onViewDetails }) => {
             <span className="stat-label">Species</span>
           </div>
 
-          {/* Checklists Count */}
-          <div className="hotspot-stat-box checklist-stat">
-            <div className="stat-value-group">
-              <span className="stat-icon-wrapper text-slate">
-                <FileText size={20} />
-              </span>
-              <span className="stat-number text-slate">
-                {checklistCount}
-              </span>
+          {/* Secondary Count (Real Checklists or eBird Observations) */}
+          {secondaryCount != null && (
+            <div className="hotspot-stat-box checklist-stat">
+              <div className="stat-value-group">
+                <span className="stat-icon-wrapper text-slate">
+                  <FileText size={20} />
+                </span>
+                <span className="stat-number text-slate">
+                  {Number(secondaryCount).toLocaleString()}
+                </span>
+              </div>
+              <span className="stat-label">{secondaryLabel}</span>
             </div>
-            <span className="stat-label">Checklists</span>
-          </div>
+          )}
         </div>
 
         {/* Secondary Links: Bar Charts | High counts | Directions */}
