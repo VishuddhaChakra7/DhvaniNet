@@ -9,16 +9,20 @@
   right: 0;
   background: var(--primary);
   color: white;
-  padding: 4px 12px;
-  font-size: 0.75rem;
+  padding: 3px 12px;
+  font-size: 0.72rem;
   font-weight: 700;
+  line-height: 1.4;
   border-bottom-left-radius: 12px;
+  z-index: 2;
 }
 
 .match-header {
   display: flex;
   justify-content: space-between;
-  align-items: flex-start;
+  align-items: center;
+  gap: 16px;
+  padding-top: 14px;
   margin-bottom: 24px;
 }
 
@@ -41,7 +45,8 @@
 .confidence-display {
   display: flex;
   align-items: center;
-  gap: 16px;
+  gap: 12px;
+  flex-shrink: 0;
 }
 
 .conf-value-group {
@@ -67,13 +72,32 @@
 
 .conf-ring {
   position: relative;
-  width: 48px;
-  height: 48px;
+  width: 44px;
+  height: 44px;
+  flex-shrink: 0;
+  display: flex;
+  align-items: center;
+  justify-content: center;
 }
 
 .circular-chart-mini {
   width: 100%;
   height: 100%;
+  display: block;
+  overflow: visible;
+}
+
+.circular-chart-mini .circle-bg {
+  fill: none;
+  stroke: #e2e8f0;
+  stroke-width: 3;
+}
+
+.circular-chart-mini .circle {
+  fill: none;
+  stroke: var(--primary);
+  stroke-width: 3;
+  stroke-linecap: round;
 }
 
 .ring-icon {
