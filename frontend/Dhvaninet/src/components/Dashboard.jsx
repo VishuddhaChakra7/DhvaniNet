@@ -26,8 +26,7 @@ import {
   BookOpen,
   Compass,
   ChevronRight,
-  Eye,
-  EyeOff,
+  ChevronDown,
   Trash2
 } from 'lucide-react';
 import {
@@ -835,68 +834,87 @@ const Dashboard = ({ fullPage, history = [], onDeleteSpecies, onClearHistory }) 
               <span>Telemetry & Charts</span>
             </button>
           </div>
-
-          <button
-            className={`stats-visibility-btn ${!showStats ? 'collapsed' : ''}`}
-            onClick={handleToggleStats}
-            title={showStats ? 'Hide summary stat cards' : 'Show summary stat cards'}
-          >
-            {showStats ? <EyeOff size={14} /> : <Eye size={14} />}
-            <span>{showStats ? 'Hide Stats' : 'Show Stats'}</span>
-          </button>
         </div>
       </header>
 
-      {/* Top Telemetry Stat Cards with Refined Tabular Typography */}
-      {showStats && (
-        <div className="dashboard-stats-grid">
-          <StatCard
-            title="Total Detections"
-            value={totalDetections}
-            icon={<Activity size={20} />}
-            color="amber"
-            subtitle="Audio Logs"
-            active={activeViewTab === 'insights' && activeMetricTab === 'detections'}
-            onClick={() => { setActiveViewTab('insights'); setActiveMetricTab('detections'); }}
-          />
-          <StatCard
-            title="Life List"
-            value={uniqueSpecies}
-            icon={<Bird size={20} />}
-            color="emerald"
-            subtitle="Species Found"
-            active={activeViewTab === 'journal'}
-            onClick={() => setActiveViewTab('journal')}
-          />
-          <StatCard
-            title="Average AI Confidence"
-            value={`${avgConfidence}%`}
-            icon={<ShieldCheck size={20} />}
-            color="blue"
-            subtitle="Certainty Score"
-            active={activeViewTab === 'insights' && activeMetricTab === 'confidence'}
-            onClick={() => { setActiveViewTab('insights'); setActiveMetricTab('confidence'); }}
-          />
-          <StatCard
-            title="Biodiversity Score"
-            value={biodiversityScore}
-            icon={<TrendingUp size={20} />}
-            color="purple"
-            subtitle={`Status: ${healthStatus}`}
-            active={activeViewTab === 'insights' && activeMetricTab === 'species'}
-            onClick={() => { setActiveViewTab('insights'); setActiveMetricTab('species'); }}
-          />
-          <StatCard
-            title="Avian Milestones"
-            value={`${unlockedBadgesCount} / ${badges.length}`}
-            icon={<Award size={20} />}
-            color="amber"
-            subtitle="Trophies Earned"
-            active={activeViewTab === 'milestones'}
-            onClick={() => setActiveViewTab('milestones')}
-          />
+      {/* Collapsible Acoustic Overview Accordion (All 5 Stat Cards) */}
+      <section className={`stats-accordion-section ${showStats ? 'open' : 'collapsed'}`}>
+        <button
+          type="button"
+          className="stats-accordion-bar"
+          onClick={handleToggleStats}
+          aria-expanded={showStats}
+        >
+          <div className="stats-accordion-left">
+            <span className="stats-accordion-title">Acoustic Overview</span>
+            {!showStats && (
+              <div className="stats-inline-summary">
+                <span className="summary-chip">{totalDetections} Detection{totalDetections === 1 ? '' : 's'}</span>
+                <span className="summary-chip emerald">{uniqueSpecies} Species</span>
+                <span className="summary-chip">{avgConfidence}% Confidence</span>
+                <span className="summary-chip">{biodiversityScore} Score</span>
+                <span className="summary-chip">{unlockedBadgesCount}/{badges.length} Milestones</span>
+              </div>
+            )}
+          </div>
+          <div className="stats-accordion-right">
+            <span className="stats-toggle-hint">{showStats ? 'Collapse' : 'Expand'}</span>
+            <ChevronDown size={16} className={`stats-chevron-icon ${showStats ? 'rotated' : ''}`} />
+          </div>
+        </button>
+
+        <div className="stats-accordion-collapse">
+          <div className="stats-accordion-inner">
+            <div className="dashboard-stats-grid">
+              <StatCard
+                title="Total Detections"
+                value={totalDetections}
+                icon={<Activity size={20} />}
+                color="amber"
+                subtitle="Audio Logs"
+                active={activeViewTab === 'insights' && activeMetricTab === 'detections'}
+                onClick={() => { setActiveViewTab('insights'); setActiveMetricTab('detections'); }}
+              />
+              <StatCard
+                title="Life List"
+                value={uniqueSpecies}
+                icon={<Bird size={20} />}
+                color="emerald"
+                subtitle="Species Found"
+                active={activeViewTab === 'journal'}
+                onClick={() => setActiveViewTab('journal')}
+              />
+              <StatCard
+                title="Average AI Confidence"
+                value={`${avgConfidence}%`}
+                icon={<ShieldCheck size={20} />}
+                color="blue"
+                subtitle="Certainty Score"
+                active={activeViewTab === 'insights' && activeMetricTab === 'confidence'}
+                onClick={() => { setActiveViewTab('insights'); setActiveMetricTab('confidence'); }}
+              />
+              <StatCard
+                title="Biodiversity Score"
+                value={biodiversityScore}
+                icon={<TrendingUp size={20} />}
+                color="purple"
+                subtitle={`Status: ${healthStatus}`}
+                active={activeViewTab === 'insights' && activeMetricTab === 'species'}
+                onClick={() => { setActiveViewTab('insights'); setActiveMetricTab('species'); }}
+              />
+              <StatCard
+                title="Avian Milestones"
+                value={`${unlockedBadgesCount} / ${badges.length}`}
+                icon={<Award size={20} />}
+                color="amber"
+                subtitle="Trophies Earned"
+                active={activeViewTab === 'milestones'}
+                onClick={() => setActiveViewTab('milestones')}
+              />
+            </div>
+          </div>
         </div>
-      )}
+      </section>
 
       {/* ======================================================== */}
       {/* TAB 1: BIRDER'S JOURNAL ("BIRDS THAT I FOUND")           */}
