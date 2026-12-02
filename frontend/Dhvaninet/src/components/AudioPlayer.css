@@ -138,3 +138,62 @@ input[type="range"]::-webkit-slider-thumb {
     display: none;
   }
 }
+
+/* Single-Row Compact Audio Strip for One-Screen Results View */
+.audio-player.compact {
+  display: flex;
+  align-items: center;
+  gap: 14px;
+  padding: 10px 16px;
+  border-radius: 14px;
+}
+
+.play-btn.compact-play {
+  width: 36px;
+  height: 36px;
+  flex-shrink: 0;
+}
+
+.compact-track-meta {
+  display: flex;
+  flex-direction: column;
+  min-width: 110px;
+  max-width: 170px;
+}
+
+.compact-track-meta .track-name {
+  font-size: 0.85rem;
+}
+
+.compact-track-meta .now-playing {
+  font-size: 0.65rem;
+}
+
+.compact-seek-wrap {
+  flex: 1;
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  min-width: 140px;
+}
+
+.compact-wave-mini {
+  width: 110px;
+  flex-shrink: 0;
+}
+
+.compact-wave-mini .waveform-canvas {
+  height: 28px;
+  margin: 0;
+  border-radius: 6px;
+}
+
+.volume-control.compact-vol {
+  flex: 0 0 auto;
+}
+
+@media (max-width: 820px) {
+  .compact-wave-mini {
+    display: none;
+  }
+}

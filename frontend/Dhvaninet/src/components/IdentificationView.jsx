@@ -76,73 +76,88 @@ const IdentificationView = ({
     }
   };
 
+  const hasWorkspaceActive = Boolean(predictions || isLoading || audioUrl);
+
   return (
-    <div className="identify-page">
-      <header className="page-header centered">
-        <h1 className="page-title">Identify Birdsongs</h1>
-        <p className="page-desc">Upload bird audio to analyze vocalizations using DhvaniNet AI.</p>
-        {predictions && (
-          <button className="clear-analysis-btn" onClick={() => onFileUpload(null)} style={{ marginTop: '12px' }}>
+    <div className={`identify-page ${hasWorkspaceActive ? 'has-results' : ''}`}>
+      {hasWorkspaceActive ? (
+        <header className="identify-compact-header">
+          <div className="identify-compact-titles">
+            <h1 className="page-title">Identify Birdsongs</h1>
+            <p className="page-desc">Upload bird audio to analyze vocalizations using DhvaniNet AI.</p>
+          </div>
+          <button className="clear-analysis-btn" onClick={() => onFileUpload(null)}>
             Analyze New Clip
           </button>
-        )}
-      </header>
+        </header>
+      ) : (
+        <header className="page-header centered">
+          <h1 className="page-title">Identify Birdsongs</h1>
+          <p className="page-desc">Upload bird audio to analyze vocalizations using DhvaniNet AI.</p>
+        </header>
+      )}
 
       <div className="centered-analysis-flow">
-        {/* Redesigned Tabbed Input Console */}
-        <div className="input-console-card">
-          <div className="console-tabs-header">
-            <button 
-              className={`console-tab-btn ${activeTab === 'upload' ? 'active' : ''}`}
-              onClick={() => {
-                if (!isRecording) setActiveTab('upload');
-              }}
-            >
-              <Upload size={16} />
-              <span>Upload Audio</span>
-            </button>
-            <button 
-              className={`console-tab-btn ${activeTab === 'record' ? 'active' : ''}`}
-              onClick={() => {
-                if (!isRecording) setActiveTab('record');
-              }}
-            >
-              <Mic size={16} />
-              <span>Record Live</span>
-            </button>
-          </div>
+        {/* Show Upload/Record console only before analysis results take focus */}
+        {!predictions && !isLoading && (
+          <div className="input-console-card">
+            <div className="console-tabs-header">
+              <button 
+                className={`console-tab-btn ${activeTab === 'upload' ? 'active' : ''}`}
+                onClick={() => {
+                  if (!isRecording) setActiveTab('upload');
+                }}
+              >
+                <Upload size={16} />
+                <span>Upload Audio</span>
+              </button>
+              <button 
+                className={`console-tab-btn ${activeTab === 'record' ? 'active' : ''}`}
+                onClick={() => {
+                  if (!isRecording) setActiveTab('record');
+                }}
+              >
+                <Mic size={16} />
+                <span>Record Live</span>
+              </button>
+            </div>
 
-          <div className={`console-tab-content ${fileInfo && activeTab === 'upload' ? 'compact' : ''}`}>
-            {activeTab === 'upload' ? (
-              <FileUpload 
-                onFileUpload={onFileUpload} 
-                isLoading={isLoading} 
-                fileInfo={fileInfo} 
-              />
-            ) : (
-              <div className="mic-record-panel">
-                <button 
-                  className={`mic-icon-btn ${isRecording ? 'recording' : ''}`}
-                  onClick={isRecording ? stopRecording : startRecording}
-                  disabled={isLoading}
-                >
-                  {isRecording ? <Square size={24} fill="currentColor" /> : <Mic size={24} />}
-                </button>
-                <div className="record-status-text">
-                  {isRecording ? 'Recording active...' : 'Press button to capture 5 seconds of audio'}
+            <div className={`console-tab-content ${fileInfo && activeTab === 'upload' ? 'compact' : ''}`}>
+              {activeTab === 'upload' ? (
+                <FileUpload 
+                  onFileUpload={onFileUpload} 
+                  isLoading={isLoading} 
+                  fileInfo={fileInfo} 
+                />
+              ) : (
+                <div className="mic-record-panel">
+                  <button 
+                    className={`mic-icon-btn ${isRecording ? 'recording' : ''}`}
+                    onClick={isRecording ? stopRecording : startRecording}
+                    disabled={isLoading}
+                  >
+                    {isRecording ? <Square size={24} fill="currentColor" /> : <Mic size={24} />}
+                  </button>
+                  <div className="record-status-text">
+                    {isRecording ? 'Recording active...' : 'Press button to capture 5 seconds of audio'}
+                  </div>
+                  <div className={`record-timer ${isRecording ? 'active' : ''}`}>
+                    {recordingTime.toFixed(1)}s / 5.0s
+                  </div>
+                  <span className="record-tip">Minimize background noise for optimal alignment</span>
                 </div>
-                <div className={`record-timer ${isRecording ? 'active' : ''}`}>
-                  {recordingTime.toFixed(1)}s / 5.0s
-                </div>
-                <span className="record-tip">Minimize background noise for optimal alignment</span>
-              </div>
-            )}
+              )}
+            </div>
           </div>
-        </div>
+        )}
 
         {audioUrl && (
-          <div className="audio-section-wrapper">
-             <AudioPlayer audioUrl={audioUrl} fileName={uploadedFile?.name} />
+          <div className={`audio-section-wrapper ${predictions || isLoading ? 'full-row' : ''}`}>
+             <AudioPlayer
+               audioUrl={audioUrl}
+               fileName={uploadedFile?.name}
+               compact={Boolean(predictions || isLoading)}
+             />
           </div>
         )}
 

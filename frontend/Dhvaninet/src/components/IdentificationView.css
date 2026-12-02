@@ -1,9 +1,117 @@
 /* Identification View Styles */
 .identify-page {
-  padding: 0 0 64px;
+  padding: 0 0 36px;
   width: 100%;
-  max-width: 1200px;
+  max-width: 1280px;
   margin: 0 auto;
+}
+
+.identify-page.has-results {
+  max-width: 1380px;
+  padding: 18px 0 28px;
+}
+
+.identify-compact-header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 16px;
+  padding: 0 28px 14px;
+  flex-wrap: wrap;
+}
+
+.identify-compact-titles .page-title {
+  font-size: 1.55rem;
+  margin-bottom: 2px;
+}
+
+.identify-compact-titles .page-desc {
+  font-size: 0.85rem;
+  margin: 0;
+}
+
+.identify-page.has-results .centered-analysis-flow {
+  gap: 14px;
+  padding: 0 28px;
+}
+
+.audio-section-wrapper.full-row {
+  max-width: 100%;
+}
+
+/* One-Screen Compact Sizing for Results Cards & Embedded Map */
+.identify-page.has-results .card {
+  padding: 16px 18px;
+}
+
+.identify-page.has-results .match-header {
+  margin-bottom: 12px;
+}
+
+.identify-page.has-results .species-name {
+  font-size: 1.45rem;
+  margin-bottom: 4px;
+}
+
+.identify-page.has-results .conf-value {
+  font-size: 1.65rem;
+}
+
+.identify-page.has-results .reasoning-box {
+  padding: 11px 13px;
+  margin-bottom: 12px;
+}
+
+.identify-page.has-results .prototype-match {
+  padding: 11px 13px;
+}
+
+.identify-page.has-results .spectrogram-container {
+  height: 150px;
+}
+
+.identify-page.has-results .spec-header {
+  margin-bottom: 10px;
+}
+
+.identify-page.has-results .explanation-footer {
+  margin-top: 10px;
+  padding-top: 10px;
+  font-size: 0.78rem;
+}
+
+.identify-page.has-results .predictions-list {
+  gap: 10px;
+  margin-top: 10px;
+}
+
+.identify-page.has-results .map-integration .avian-map-container {
+  height: 270px;
+  min-height: 270px;
+  border-radius: 14px;
+  border: 1px solid var(--border-light);
+}
+
+.identify-page.has-results .section-title {
+  font-size: 0.95rem;
+  margin-bottom: 8px;
+}
+
+.identify-page.has-results .analysis-results-grid {
+  grid-template-columns: 0.92fr 1.18fr;
+  gap: 18px;
+  margin-top: 2px;
+}
+
+@media (max-width: 1024px) {
+  .identify-page.has-results .analysis-results-grid {
+    grid-template-columns: 1fr;
+  }
+}
+
+.identify-page.has-results .results-left-col,
+.identify-page.has-results .results-right-col {
+  gap: 14px;
 }
 
 .centered-analysis-flow {

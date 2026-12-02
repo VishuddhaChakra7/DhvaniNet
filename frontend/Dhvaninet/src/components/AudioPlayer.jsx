@@ -2,7 +2,7 @@ import React, { useState, useRef, useEffect } from 'react';
 import { Play, Pause, SkipBack, SkipForward, Volume2, VolumeX } from 'lucide-react';
 import './AudioPlayer.css';
 
-const AudioPlayer = ({ audioUrl, fileName }) => {
+const AudioPlayer = ({ audioUrl, fileName, compact = false }) => {
   const [isPlaying, setIsPlaying] = useState(false);
   const [currentTime, setCurrentTime] = useState(0);
   const [duration, setDuration] = useState(0);
@@ -45,6 +45,60 @@ const AudioPlayer = ({ audioUrl, fileName }) => {
     audioRef.current.currentTime = time;
     setCurrentTime(time);
   };
+
+  if (compact) {
+    return (
+      <div className="audio-player compact card">
+        <audio
+          ref={audioRef}
+          src={audioUrl}
+          onTimeUpdate={handleTimeUpdate}
+          onLoadedMetadata={handleLoadedMetadata}
+          onEnded={() => setIsPlaying(false)}
+        />
+        <button className="play-btn compact-play" onClick={togglePlay} title={isPlaying ? 'Pause' : 'Play'}>
+          {isPlaying ? <Pause size={16} fill="currentColor" /> : <Play size={16} fill="currentColor" />}
+        </button>
+
+        <div className="compact-track-meta">
+          <span className="track-name">{fileName || 'Bird Recording'}</span>
+          <span className="now-playing">Clip</span>
+        </div>
+
+        <div className="compact-seek-wrap">
+          <span className="time">{formatTime(currentTime)}</span>
+          <input
+            type="range"
+            min="0"
+            max={duration || 0}
+            value={currentTime}
+            onChange={handleSeek}
+            className="seek-slider"
+          />
+          <span className="time">{formatTime(duration)}</span>
+        </div>
+
+        <div className="compact-wave-mini">
+          <WaveformVisualizer audioRef={audioRef} isPlaying={isPlaying} />
+        </div>
+
+        <div className="volume-control compact-vol">
+          <button onClick={() => setIsMuted(!isMuted)} title={isMuted ? 'Unmute' : 'Mute'}>
+            {isMuted || volume === 0 ? <VolumeX size={16} /> : <Volume2 size={16} />}
+          </button>
+          <input
+            type="range"
+            min="0"
+            max="1"
+            step="0.1"
+            value={isMuted ? 0 : volume}
+            onChange={(e) => setVolume(parseFloat(e.target.value))}
+            className="volume-slider"
+          />
+        </div>
+      </div>
+    );
+  }
 
   return (
     <div className="audio-player card">
