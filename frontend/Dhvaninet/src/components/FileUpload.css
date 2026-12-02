@@ -1,12 +1,25 @@
 .file-upload {
-  padding: 40px;
+  padding: 32px 24px;
   border: 2px dashed var(--border-light);
+  border-radius: 12px;
   position: relative;
   transition: var(--transition);
-  min-height: 200px;
+  min-height: 175px;
   display: flex;
   align-items: center;
   justify-content: center;
+  box-shadow: none;
+}
+
+.file-upload.has-file {
+  min-height: 0;
+  padding: 0;
+  border: none;
+  background: transparent;
+}
+
+.file-upload.has-file:hover {
+  background: transparent;
 }
 
 .file-upload:hover {

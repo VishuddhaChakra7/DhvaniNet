@@ -82,7 +82,7 @@ const IdentificationView = ({
         <h1 className="page-title">Identify Birdsongs</h1>
         <p className="page-desc">Upload bird audio to analyze vocalizations using DhvaniNet AI.</p>
         {predictions && (
-          <button className="clear-analysis-btn" onClick={() => onFileUpload(null)} style={{ marginTop: '16px' }}>
+          <button className="clear-analysis-btn" onClick={() => onFileUpload(null)} style={{ marginTop: '12px' }}>
             Analyze New Clip
           </button>
         )}
@@ -112,7 +112,7 @@ const IdentificationView = ({
             </button>
           </div>
 
-          <div className="console-tab-content">
+          <div className={`console-tab-content ${fileInfo && activeTab === 'upload' ? 'compact' : ''}`}>
             {activeTab === 'upload' ? (
               <FileUpload 
                 onFileUpload={onFileUpload} 

@@ -30,7 +30,7 @@ const FileUpload = ({ onFileUpload, isLoading, fileInfo }) => {
 
   return (
     <div 
-      className={`file-upload card ${isDragging ? 'dragging' : ''}`}
+      className={`file-upload ${fileInfo ? 'has-file' : 'card'} ${isDragging ? 'dragging' : ''}`}
       onDragOver={handleDragOver}
       onDragLeave={handleDragLeave}
       onDrop={handleDrop}

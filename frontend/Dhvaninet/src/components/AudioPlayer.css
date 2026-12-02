@@ -1,12 +1,12 @@
 .audio-player {
-  padding: 20px 24px;
+  padding: 16px 20px;
 }
 
 .player-top {
   display: flex;
   align-items: center;
   justify-content: space-between;
-  margin-bottom: 20px;
+  margin-bottom: 12px;
 }
 
 .track-info {
