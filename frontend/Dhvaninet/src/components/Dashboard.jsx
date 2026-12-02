@@ -110,8 +110,9 @@ const Dashboard = ({ fullPage, history = [] }) => {
   // Metric toggle for line chart in insights tab
   const [activeMetricTab, setActiveMetricTab] = useState('detections');
 
-  // Journal search & sort state
+  // Journal search, chorus filter & sort state
   const [journalQuery, setJournalQuery] = useState('');
+  const [chorusFilter, setChorusFilter] = useState('all'); // all, Dawn Chorus, Midday, Dusk Activity, Night Vocalization
   const [journalSortBy, setJournalSortBy] = useState('recent'); // recent, confidence, times, alpha
 
   // Milestones filter: 'all', 'unlocked', 'locked'
@@ -279,11 +280,14 @@ const Dashboard = ({ fullPage, history = [] }) => {
 
   // 3. Filter & Sort Journal
   const filteredJournal = useMemo(() => {
-    let list = journalList.filter(b =>
-      b.name.toLowerCase().includes(journalQuery.toLowerCase()) ||
-      b.sci_name.toLowerCase().includes(journalQuery.toLowerCase()) ||
-      b.habitat.toLowerCase().includes(journalQuery.toLowerCase())
-    );
+    let list = journalList.filter(b => {
+      const matchesQuery =
+        b.name.toLowerCase().includes(journalQuery.toLowerCase()) ||
+        b.sci_name.toLowerCase().includes(journalQuery.toLowerCase()) ||
+        b.habitat.toLowerCase().includes(journalQuery.toLowerCase());
+      const matchesChorus = chorusFilter === 'all' || b.chorus_period === chorusFilter;
+      return matchesQuery && matchesChorus;
+    });
 
     if (journalSortBy === 'recent') {
       list.sort((a, b) => {
@@ -300,7 +304,7 @@ const Dashboard = ({ fullPage, history = [] }) => {
     }
 
     return list;
-  }, [journalList, journalQuery, journalSortBy]);
+  }, [journalList, journalQuery, chorusFilter, journalSortBy]);
 
   // 4. Calculate Meaningful Avian Milestones
   const badges = useMemo(() => {
@@ -893,12 +897,38 @@ const Dashboard = ({ fullPage, history = [] }) => {
                 </div>
               </div>
 
+              {/* Chorus Filter Pills & Quick Log Bar */}
+              <div className="journal-chorus-strip">
+                <div className="chorus-pills-group">
+                  {[
+                    { key: 'all', label: `All Species (${journalList.length})` },
+                    { key: 'Dawn Chorus', label: 'Dawn Chorus', icon: <Sunrise size={12} /> },
+                    { key: 'Midday', label: 'Midday', icon: <Sun size={12} /> },
+                    { key: 'Dusk Activity', label: 'Dusk', icon: <Sunset size={12} /> },
+                    { key: 'Night Vocalization', label: 'Night', icon: <Moon size={12} /> }
+                  ].map((tab) => (
+                    <button
+                      key={tab.key}
+                      className={`chorus-filter-pill ${chorusFilter === tab.key ? 'active' : ''}`}
+                      onClick={() => setChorusFilter(tab.key)}
+                    >
+                      {tab.icon}
+                      <span>{tab.label}</span>
+                    </button>
+                  ))}
+                </div>
+                <button className="journal-log-new-btn" onClick={() => navigate('/identify')}>
+                  <Compass size={14} />
+                  <span>Log Bird Sound</span>
+                </button>
+              </div>
+
               {/* Species Life List Discovery Grid */}
               {filteredJournal.length > 0 ? (
                 <div className="journal-species-grid">
                   {filteredJournal.map((bird, idx) => (
-                    <div key={`${bird.name}-${idx}`} className="species-journal-card card">
-                      {/* Photo with Perfect Top-Center Cropping (Faces Prominently Visible) */}
+                    <div key={`${bird.name}-${idx}`} className="species-journal-card">
+                      {/* Full-bleed Photo with Top-Center Cropping & Soft Vignette */}
                       <div className="journal-card-media">
                         {bird.thumbnail && !failedImages[bird.name] ? (
                           <img
@@ -912,15 +942,16 @@ const Dashboard = ({ fullPage, history = [] }) => {
                           />
                         ) : (
                           <div className={`journal-bird-placeholder ${bird.isLoadingMedia ? 'loading' : ''}`}>
-                            <Bird size={36} />
+                            <Bird size={32} />
                             <span>{bird.isLoadingMedia ? 'Loading photo...' : bird.name}</span>
                           </div>
                         )}
+                        <div className="journal-media-scrim" />
                         <div className="journal-rank-tag">#{idx + 1} Found</div>
                         <div className="journal-status-tag">{bird.status}</div>
                       </div>
 
-                      {/* Card Content with Spaced Proportions */}
+                      {/* Card Content with Crisp Naturalist Spacing */}
                       <div className="journal-card-body">
                         <div className="journal-card-header-titles">
                           <h3 className="journal-common-name">{bird.name}</h3>
@@ -938,7 +969,7 @@ const Dashboard = ({ fullPage, history = [] }) => {
 
                           <div className="journal-meta-box">
                             <span className="meta-k">Best Match</span>
-                            <span className="meta-v confidence">{bird.best_conf}%</span>
+                            <span className={`meta-v confidence ${bird.best_conf >= 70 ? 'high' : 'mid'}`}>{bird.best_conf}%</span>
                           </div>
 
                           <div className="journal-meta-box">
@@ -975,7 +1006,7 @@ const Dashboard = ({ fullPage, history = [] }) => {
                             title="Show global range heatmap overlay on Map"
                           >
                             <Globe size={14} />
-                            <span>Show Global Range</span>
+                            <span>Global Range</span>
                           </button>
 
                           <button
@@ -996,10 +1027,15 @@ const Dashboard = ({ fullPage, history = [] }) => {
                   <div className="empty-journal-avatar">
                     <Search size={28} />
                   </div>
-                  <h3 className="empty-journal-title">No species matching "{journalQuery}"</h3>
-                  <p className="empty-journal-sub">Try searching with another common name or scientific binomial.</p>
-                  <button className="empty-journal-reset-btn" onClick={() => setJournalQuery('')}>
-                    Clear Search
+                  <h3 className="empty-journal-title">
+                    {journalQuery ? `No species matching "${journalQuery}"` : `No birds in ${chorusFilter}`}
+                  </h3>
+                  <p className="empty-journal-sub">Try clearing your search or switching the singing chorus filter.</p>
+                  <button
+                    className="empty-journal-reset-btn"
+                    onClick={() => { setJournalQuery(''); setChorusFilter('all'); }}
+                  >
+                    Reset Filters
                   </button>
                 </div>
               )}
