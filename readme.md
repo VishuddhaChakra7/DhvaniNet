@@ -1,153 +1,182 @@
-# 🐦 Bird Sound Classification using Explainable AI (AudioProtoNet-Lite)
+# DhvaniNet — Explainable Avian Acoustic Identification & Ornithology Platform
 
-## 📌 Overview
-
-This project implements an **AI-powered bird sound classification system** with **built-in explainability**. Unlike traditional black-box models, this system not only predicts bird species from audio recordings but also explains *why* a prediction was made using **prototype-based learning**.
-
-The system is built as a **full-stack application** with a **React frontend** and a **Flask backend**, integrated with a **PyTorch deep learning model**.
+DhvaniNet is a full-stack bird bioacoustics and ornithology web application built around **explainable prototype-based deep learning** (ConvNeXt CNN + AudioProtoPNet-style prototype matching). Beyond predicting bird species from audio clips, DhvaniNet shows *why* a classification was made—visualizing log-mel spectrograms, localizing the matched acoustic segment, and connecting every detection to a personal Birder's Journal, global GBIF/eBird distribution maps, and a multimodal **AvianAI** assistant.
 
 ---
 
-## 🚀 Features
+## Core Features
 
-* 🎧 Upload and analyze bird audio recordings
-* 🧠 Deep learning-based classification using CNN
-* 🔍 Prototype-based explainability (Explainable AI)
-* 🐦 Multi-label classification (detect multiple birds)
-* 📊 Spectrogram visualization of audio
-* 🌐 Full-stack web application (React + Flask)
-* ⚡ Fast and interactive UI
+### 1. Audio Identification Studio (`/identify`)
+- **Hybrid Acoustic Inference**: Combines a ConvNeXt backbone (`utils/cnn_predict.py`) with learned class prototypes (`utils/prototype.py`) via temperature-scaled weighted fusion (`utils/hybrid.py`).
+- **Explainable Localization**: Highlights the exact timestamp window (`utils/localization.py`) inside the clip that best matches the predicted species prototype and lets you play back a reference prototype call.
+- **Spectrogram Visualization**: Renders log-mel spectrograms (`utils/visualization.py`) with user-configurable colormaps and CNN/Prototype weight tuning in Settings.
+- **Embedded Range Map**: Displays the identified species' GBIF distribution range and filtered sightings right below the results.
+
+### 2. Avian Insights & Birder's Journal (`/dashboard`)
+- **Birder's Journal (Life List)**: Automatically builds a species catalog from your real detections, fetching species-specific Wikipedia photos, scientific binomials, habitats, conservation statuses, and chorus periods (`Dawn Chorus`, `Midday`, `Dusk Activity`, `Night Vocalization`).
+- **Search, Chorus Filters & Sorting**: Filter by species name, scientific name, habitat, or singing chorus period, and sort by recency, AI confidence, frequency, or alphabetical order.
+- **Avian Field Milestones**: Tracks 12 biodiversity, diurnal chorus, guild (raptors & waterbirds), and AI certainty achievements.
+- **Telemetry & Charts**: Interactive Chart.js visualizations for detection trends, species share breakdown, and time-of-day vocalization activity, plus a collapsible **Hide / Show Stats** header toggle.
+
+### 3. Global Avian Map & Hotspots (`/map`)
+- **Interactive WebGL Map**: Powered by `@maptiler/sdk` (`Outdoor V2`) with clustered sightings, eBird/GBIF birding hotspots (`HotspotModal`), and DhvaniNet user audio logs.
+- **GBIF Global Range Heatmaps**: Resolves species strictly within *Aves* (`_resolve_gbif_taxon`), overlays Web-Mercator (`EPSG:3857`) hex-binned GBIF density tiles, and automatically frames the species' global bounding box.
+- **Fuzzy Species Search**: Autocomplete and typo-tolerant matching across 350+ species with one-click range overlays.
+
+### 4. AvianAI Ornithology Explorer (`/explorer`)
+- **Conversational Bird Assistant**: Powered by Google Gemini (`gemini-3.5-flash-lite` primary with fallbacks) for natural-language ornithology Q&A, behaviors, vocalizations, and ecology.
+- **Photo Bird Identification**: Upload, drag-and-drop, or paste (`Ctrl+V`) bird photos directly into the chat for visual identification.
+- **Seamless Cross-App Context**: Clicking **Ask AvianAI** from Dashboard cards, History rows, Hotspot checklists, or Identification results opens `/explorer` with a pre-populated species prompt ready in the input bar.
+- **Structured Metadata & Mini Map**: Extracts IUCN status, habitat, diet, trivia, and nearby eBird sightings into an inline species card.
+
+### 5. Analysis History (`/history`) & Floating Dock Sidebar
+- Searchable and sortable archive of past audio classifications with quick **Range** and **AvianAI** row actions.
+- Uses Supabase PostgreSQL (`analyses` and `predictions` tables) when configured, paired with resilient browser `localStorage` caching (`dhvaninet_history`).
+- Floating rounded sidebar dock that automatically collapses when clicking into the main workspace.
 
 ---
 
-## 🧠 How It Works
+## System Architecture
 
-1. Audio input is uploaded via the frontend
-2. Backend converts audio into a **log-mel spectrogram**
-3. A **CNN model** extracts feature embeddings
-4. A **prototype layer** compares embeddings with learned bird sound patterns
-5. **Cosine similarity** is used to compute similarity scores
-6. The system outputs:
-
-   * Predicted bird species
-   * Confidence scores
-   * Explanation (matched prototype)
-
----
-
-## 🏗️ System Architecture
-
+```text
+React 19 + Vite Frontend (frontend/Dhvaninet)
+   ├── IdentificationView  ──► POST /predict (Audio + Settings)
+   ├── Dashboard           ──► GET  /api/species/image, History State
+   ├── MapView             ──► GET  /api/map/sightings, /hotspots, /species/range-info
+   ├── Explorer            ──► POST /api/explore/chat (Text + Base64 Image)
+   └── History             ──► GET  /history (Supabase JWT Auth)
+            │
+            ▼
+Flask REST API (backend/app.py)
+   ├── Preprocessing       ──► Log-Mel Spectrogram (librosa)
+   ├── Hybrid Classifier   ──► ConvNeXt CNN + Prototype Cosine Similarity (PyTorch)
+   ├── Localization        ──► Temporal Prototype Alignment
+   ├── Taxon & Media       ──► Local Registries + GBIF + Wikipedia + eBird APIs
+   ├── Persistence         ──► Supabase (Auth + PostgreSQL RLS)
+   └── AI Assistant        ──► Google GenAI SDK (Gemini Flash Lite)
 ```
-React Frontend
-      ↓
-Flask Backend (API)
-      ↓
-Audio Processing (librosa)
-      ↓
-Spectrogram Generation
-      ↓
-CNN Backbone (Feature Extraction)
-      ↓
-Prototype Layer (Similarity Matching)
-      ↓
-Prediction + Explanation
-```
 
 ---
 
-## ⚙️ Tech Stack
+## Tech Stack
 
-### 🧠 Machine Learning
-
-* Python
-* PyTorch
-* librosa
-* NumPy
-
-### 🌐 Backend
-
-* Flask
-* Flask-CORS
-
-### ⚛️ Frontend
-
-* React.js
-* Axios
-
-### 📊 Visualization
-
-* Matplotlib / Plotly
+- **Machine Learning & Audio**: Python, PyTorch, Torchvision, Librosa, OpenCV (`opencv-python-headless`), NumPy, Pandas
+- **Backend API**: Flask, Flask-CORS, `python-dotenv`, `supabase`, `google-genai`
+- **Frontend UI**: React 19, Vite 8, React Router 7, Framer Motion, Lucide React, React Markdown
+- **Maps & Charts**: MapTiler SDK (`@maptiler/sdk`), Leaflet (`leaflet`, `react-leaflet`), Chart.js (`chart.js`, `react-chartjs-2`)
+- **Database & Auth**: Supabase Auth (JWT) + PostgreSQL (`supabase_schema.sql`)
 
 ---
 
-## 📂 Project Structure
+## Project Structure
 
-```
-birdnet-project/
-│
+```text
+DhvaniNet/
 ├── backend/
-│   ├── app.py
-│   ├── model/
-│   ├── utils/
-│   └── requirements.txt
-│
+│   ├── app.py                     # Main Flask API server (ML inference, maps, species & AI routes)
+│   ├── requirements.txt           # Python dependencies
+│   ├── .env.example               # Backend environment variable template
+│   ├── data/
+│   │   └── bird_common_names.json # Binomial-to-common-name avian registry (350+ species)
+│   ├── model/                     # Trained checkpoints, prototypes, label maps, metadata & encyclopedia
+│   └── utils/
+│       ├── audio.py               # Audio loading & log-mel spectrogram preprocessing
+│       ├── cnn_predict.py         # ConvNeXt model loader & forward inference
+│       ├── prototype.py           # Prototype similarity scoring
+│       ├── hybrid.py              # Weighted CNN + prototype fusion
+│       ├── localization.py        # Temporal prototype highlight localization
+│       └── visualization.py       # Base64 spectrogram image rendering
 ├── frontend/
-│   ├── src/
-│   ├── public/
-│   └── package.json
-│
-└── dataset/
+│   └── Dhvaninet/
+│       ├── package.json           # Frontend dependencies & Vite scripts
+│       ├── .env.example           # Frontend environment variable template
+│       └── src/
+│           ├── App.jsx            # Routing, auth guard, history cache & auto-collapsing shell
+│           ├── context/           # AuthContext (Supabase session + Axios JWT interceptor)
+│           ├── services/          # api.js, supabaseClient.js, mockData.js
+│           └── components/        # IdentificationView, Dashboard, MapView, Explorer, History, Sidebar, Modals
+├── dataset/                       # Bird audio & mel-spectrogram datasets
+├── notebooks/                     # Model training & experimentation notebooks
+├── supabase_schema.sql            # PostgreSQL schema & RLS policies for analyses and predictions
+└── readme.md
 ```
 
 ---
 
-## 📊 Dataset
+## Setup & Installation
 
-Due to computational constraints, a **subset of bird audio datasets** (e.g., BirdCLEF / Xeno-Canto) is used instead of the full BirdSet dataset.
+### 1. Prerequisites
+- **Python 3.10+** (PyTorch, Librosa)
+- **Node.js 18+** and `npm`
+- Optional API keys for full features:
+  - **Supabase** project URL & keys (for authentication and persistent cloud history)
+  - **Google Gemini API key** (for AvianAI chat & image identification in Explorer)
+  - **eBird API key** (for live regional eBird sightings & hotspots; falls back to GBIF & curated hotspots if omitted)
+  - **MapTiler key** (optional `VITE_MAPTILER_KEY` for map tiles)
 
-* 🎵 Audio clips (~5 seconds)
-* 🏷️ Labeled bird species
-* Supports multi-label scenarios
-
----
-
-## ▶️ Installation & Setup
-
-### 🔹 Backend Setup
+### 2. Backend Setup (`http://localhost:8000`)
 
 ```bash
 cd backend
 pip install -r requirements.txt
-python app.py
 ```
 
----
+Create `backend/.env` based on `backend/.env.example`:
 
-### 🔹 Frontend Setup
+```env
+SUPABASE_URL=your-supabase-project-url
+SUPABASE_KEY=your-supabase-service-role-key
+FLASK_ENV=development
+PORT=8000
+EBIRD_API_KEY=your-ebird-api-key
+GEMINI_API_KEY=your-gemini-api-key
+```
+
+Start the Flask server from the repository root (or inside `backend/`):
 
 ```bash
-cd frontend
-npm install
-npm start
+python backend/app.py
 ```
+
+### 3. Frontend Setup (`http://localhost:5173`)
+
+```bash
+cd frontend/Dhvaninet
+npm install
+```
+
+Create `frontend/Dhvaninet/.env` based on `frontend/Dhvaninet/.env.example`:
+
+```env
+VITE_SUPABASE_URL=your-supabase-project-url
+VITE_SUPABASE_ANON_KEY=your-supabase-anon-key
+VITE_API_URL=http://localhost:8000
+# Optional: VITE_MAPTILER_KEY=your-maptiler-key
+```
+
+Run the Vite development server:
+
+```bash
+npm run dev
+```
+
+### 4. Database Setup (Optional Cloud History)
+To store detection logs in Supabase instead of browser `localStorage` alone, run the SQL script in [`supabase_schema.sql`](./supabase_schema.sql) inside your Supabase project's **SQL Editor** to create the `analyses` and `predictions` tables along with Row Level Security policies.
 
 ---
 
-## 🌟 Unique Selling Points (USP)
+## Key Backend API Endpoints
 
-* Explainable AI using prototype learning
-* Visual reasoning via spectrogram matching
-* Multi-label bird detection
-* Full-stack deployable system
-* Extensible to other audio classification domains
-
-
-
-## 🎓 Use Cases
-
-* Biodiversity monitoring
-* Wildlife research
-* Environmental analysis
-* Educational tools for bird identification
-
-
+| Method | Endpoint | Auth | Description |
+| :--- | :--- | :--- | :--- |
+| `POST` | `/predict` | Bearer JWT | Runs hybrid ConvNeXt + Prototype prediction, localization & spectrogram generation |
+| `GET` | `/history` | Bearer JWT | Fetches authenticated user's past analyses from Supabase |
+| `GET` | `/species` | Public | Lists available bird species (`code`, `name`, `sci_name`) |
+| `GET` | `/species/<ebird_code>` | Public | Returns encyclopedia entry & sightings for a species |
+| `GET` | `/api/species/image` | Public | Resolves cached Wikipedia thumbnail, scientific name & summary |
+| `GET` | `/api/species/range-info` | Public | Resolves GBIF `taxonKey`, Web-Mercator range tile URL, global bounds & bio |
+| `GET` | `/api/map/sightings` | Public | Fetches eBird / GBIF / user detections (supports species filtering) |
+| `GET` | `/api/map/hotspots` | Public | Fetches nearby birding hotspots (eBird or curated fallback) |
+| `GET` | `/api/hotspot/<loc_id>/sightings` | Public | Lists species recently observed at a hotspot |
+| `POST` | `/api/explore/search` | Public | Natural-language species lookup backed by Gemini & local encyclopedia |
+| `POST` | `/api/explore/chat` | Public | Multimodal AvianAI conversation supporting text & base64 bird images |
