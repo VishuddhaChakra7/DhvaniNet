@@ -124,6 +124,15 @@ const Dashboard = ({ fullPage, history = [], onDeleteSpecies, onClearHistory }) 
   const [confirmDeleteBird, setConfirmDeleteBird] = useState(null);
   const [confirmClearAll, setConfirmClearAll] = useState(false);
 
+  // Per-card expandable details (hidden by default, revealed when clicked)
+  const [expandedBirds, setExpandedBirds] = useState({});
+  const toggleBirdCard = (birdName) => {
+    setExpandedBirds((prev) => ({
+      ...prev,
+      [birdName]: !prev[birdName]
+    }));
+  };
+
   // Toggle visibility of top 5 summary stat cards (persisted in localStorage)
   const [showStats, setShowStats] = useState(() => {
     try {
@@ -1018,8 +1027,14 @@ const Dashboard = ({ fullPage, history = [], onDeleteSpecies, onClearHistory }) 
               {/* Species Life List Discovery Grid */}
               {filteredJournal.length > 0 ? (
                 <div className="journal-species-grid">
-                  {filteredJournal.map((bird, idx) => (
-                    <div key={`${bird.name}-${idx}`} className="species-journal-card">
+                  {filteredJournal.map((bird, idx) => {
+                    const isCardExpanded = Boolean(expandedBirds[bird.name]);
+                    return (
+                    <div
+                      key={`${bird.name}-${idx}`}
+                      className={`species-journal-card ${isCardExpanded ? 'is-expanded' : ''}`}
+                      onClick={() => toggleBirdCard(bird.name)}
+                    >
                       {/* Full-bleed Photo with Top-Center Cropping & Soft Vignette */}
                       <div className="journal-card-media">
                         {bird.thumbnail && !failedImages[bird.name] ? (
@@ -1043,7 +1058,7 @@ const Dashboard = ({ fullPage, history = [], onDeleteSpecies, onClearHistory }) 
                         <div className="journal-status-tag">{bird.status}</div>
                       </div>
 
-                      {/* Card Content with Crisp Naturalist Spacing */}
+                      {/* Card Content: Header visible, details hidden until card is clicked */}
                       <div className="journal-card-body">
                         <div className="journal-card-title-row">
                           <div className="journal-card-header-titles">
@@ -1051,102 +1066,118 @@ const Dashboard = ({ fullPage, history = [], onDeleteSpecies, onClearHistory }) 
                             <p className="journal-sci-name">{bird.sci_name}</p>
                           </div>
 
-                          {onDeleteSpecies && (
-                            confirmDeleteBird === bird.name ? (
-                              <div className="card-delete-confirm">
+                          <div className="card-header-controls" onClick={(e) => e.stopPropagation()}>
+                            {onDeleteSpecies && (
+                              confirmDeleteBird === bird.name ? (
+                                <div className="card-delete-confirm">
+                                  <button
+                                    className="card-delete-yes"
+                                    onClick={() => {
+                                      onDeleteSpecies(bird.name);
+                                      setConfirmDeleteBird(null);
+                                    }}
+                                  >
+                                    Delete
+                                  </button>
+                                  <button
+                                    className="card-delete-no"
+                                    onClick={() => setConfirmDeleteBird(null)}
+                                    title="Cancel"
+                                  >
+                                    ✕
+                                  </button>
+                                </div>
+                              ) : (
                                 <button
-                                  className="card-delete-yes"
-                                  onClick={() => {
-                                    onDeleteSpecies(bird.name);
-                                    setConfirmDeleteBird(null);
-                                  }}
+                                  className="card-delete-btn"
+                                  onClick={() => setConfirmDeleteBird(bird.name)}
+                                  title={`Remove ${bird.name} from journal`}
+                                  aria-label={`Delete ${bird.name}`}
                                 >
-                                  Delete
+                                  <Trash2 size={14} />
                                 </button>
-                                <button
-                                  className="card-delete-no"
-                                  onClick={() => setConfirmDeleteBird(null)}
-                                  title="Cancel"
-                                >
-                                  ✕
-                                </button>
+                              )
+                            )}
+                            <button
+                              type="button"
+                              className="card-expand-chevron"
+                              onClick={() => toggleBirdCard(bird.name)}
+                              title={isCardExpanded ? 'Hide details' : 'Show details'}
+                              aria-expanded={isCardExpanded}
+                            >
+                              <ChevronDown size={16} />
+                            </button>
+                          </div>
+                        </div>
+
+                        <div className="journal-card-details-wrap">
+                          <div className="journal-card-details-inner">
+                            <p className="journal-habitat-text">{bird.habitat}</p>
+
+                            {/* Telemetry Stats Grid with Tabular Numbers */}
+                            <div className="journal-telemetry-meta">
+                              <div className="journal-meta-box">
+                                <span className="meta-k">Times Heard</span>
+                                <span className="meta-v highlight">{bird.times_detected} audio log{bird.times_detected > 1 ? 's' : ''}</span>
                               </div>
-                            ) : (
+
+                              <div className="journal-meta-box">
+                                <span className="meta-k">Best Match</span>
+                                <span className={`meta-v confidence ${bird.best_conf >= 70 ? 'high' : 'mid'}`}>{bird.best_conf}%</span>
+                              </div>
+
+                              <div className="journal-meta-box">
+                                <span className="meta-k">Singing Chorus</span>
+                                <span className="meta-v chorus">
+                                  {bird.chorus_period === 'Dawn Chorus' && <Sunrise size={12} />}
+                                  {bird.chorus_period === 'Midday' && <Sun size={12} />}
+                                  {bird.chorus_period === 'Dusk Activity' && <Sunset size={12} />}
+                                  {bird.chorus_period === 'Night Vocalization' && <Moon size={12} />}
+                                  {bird.chorus_period}
+                                </span>
+                              </div>
+
+                              <div className="journal-meta-box">
+                                <span className="meta-k">Last Recorded</span>
+                                <span className="meta-v">
+                                  {bird.last_found === 'just now' ? 'Just Now' : new Date(bird.last_found).toLocaleDateString()}
+                                </span>
+                              </div>
+                            </div>
+
+                            {bird.location_name && (
+                              <div className="journal-loc-item">
+                                <MapPin size={12} className="loc-pin" />
+                                <span>{bird.location_name}</span>
+                              </div>
+                            )}
+
+                            {/* Quick Card Action Buttons */}
+                            <div className="journal-card-actions" onClick={(e) => e.stopPropagation()}>
                               <button
-                                className="card-delete-btn"
-                                onClick={() => setConfirmDeleteBird(bird.name)}
-                                title={`Remove ${bird.name} from journal`}
-                                aria-label={`Delete ${bird.name}`}
+                                className="journal-action-btn range-btn"
+                                onClick={() => handleViewSpeciesOnMap(bird)}
+                                title="Show global range heatmap overlay on Map"
                               >
-                                <Trash2 size={14} />
+                                <Globe size={14} />
+                                <span>Global Range</span>
                               </button>
-                            )
-                          )}
-                        </div>
 
-                        <p className="journal-habitat-text">{bird.habitat}</p>
-
-                        {/* Telemetry Stats Grid with Tabular Numbers */}
-                        <div className="journal-telemetry-meta">
-                          <div className="journal-meta-box">
-                            <span className="meta-k">Times Heard</span>
-                            <span className="meta-v highlight">{bird.times_detected} audio log{bird.times_detected > 1 ? 's' : ''}</span>
+                              <button
+                                className="journal-action-btn avian-ai-btn"
+                                onClick={() => handleDiscussWithAvianAI(bird)}
+                                title="Discuss this species with AvianAI"
+                              >
+                                <MessageSquare size={14} />
+                                <span>Ask AvianAI</span>
+                              </button>
+                            </div>
                           </div>
-
-                          <div className="journal-meta-box">
-                            <span className="meta-k">Best Match</span>
-                            <span className={`meta-v confidence ${bird.best_conf >= 70 ? 'high' : 'mid'}`}>{bird.best_conf}%</span>
-                          </div>
-
-                          <div className="journal-meta-box">
-                            <span className="meta-k">Singing Chorus</span>
-                            <span className="meta-v chorus">
-                              {bird.chorus_period === 'Dawn Chorus' && <Sunrise size={12} />}
-                              {bird.chorus_period === 'Midday' && <Sun size={12} />}
-                              {bird.chorus_period === 'Dusk Activity' && <Sunset size={12} />}
-                              {bird.chorus_period === 'Night Vocalization' && <Moon size={12} />}
-                              {bird.chorus_period}
-                            </span>
-                          </div>
-
-                          <div className="journal-meta-box">
-                            <span className="meta-k">Last Recorded</span>
-                            <span className="meta-v">
-                              {bird.last_found === 'just now' ? 'Just Now' : new Date(bird.last_found).toLocaleDateString()}
-                            </span>
-                          </div>
-                        </div>
-
-                        {bird.location_name && (
-                          <div className="journal-loc-item">
-                            <MapPin size={12} className="loc-pin" />
-                            <span>{bird.location_name}</span>
-                          </div>
-                        )}
-
-                        {/* Quick Card Action Buttons */}
-                        <div className="journal-card-actions">
-                          <button
-                            className="journal-action-btn range-btn"
-                            onClick={() => handleViewSpeciesOnMap(bird)}
-                            title="Show global range heatmap overlay on Map"
-                          >
-                            <Globe size={14} />
-                            <span>Global Range</span>
-                          </button>
-
-                          <button
-                            className="journal-action-btn avian-ai-btn"
-                            onClick={() => handleDiscussWithAvianAI(bird)}
-                            title="Discuss this species with AvianAI"
-                          >
-                            <MessageSquare size={14} />
-                            <span>Ask AvianAI</span>
-                          </button>
                         </div>
                       </div>
                     </div>
-                  ))}
+                  );
+                  })}
                 </div>
               ) : (
                 <div className="empty-search-container card">
