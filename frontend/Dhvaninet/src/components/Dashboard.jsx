@@ -29,7 +29,9 @@ import {
   ChevronDown,
   Trash2,
   LayoutGrid,
-  List
+  List,
+  Check,
+  X
 } from 'lucide-react';
 import {
   Chart as ChartJS,
@@ -152,36 +154,43 @@ const Dashboard = ({ fullPage, history = [], onDeleteSpecies, onClearHistory }) 
     }
   };
 
-  const renderDeleteControls = (birdName) => {
+  const renderDeleteControls = (birdName, variant = 'inline') => {
     if (!onDeleteSpecies) return null;
+    const isMedia = variant === 'media';
     if (confirmDeleteBird === birdName) {
       return (
-        <div className="card-delete-confirm">
+        <div className={`card-delete-confirm ${isMedia ? 'on-media' : ''}`}>
           <button
+            type="button"
             className="card-delete-yes"
             onClick={() => {
               onDeleteSpecies(birdName);
               setConfirmDeleteBird(null);
             }}
+            title={`Confirm remove ${birdName}`}
           >
-            Delete
+            <Check size={12} />
+            <span>Remove</span>
           </button>
           <button
+            type="button"
             className="card-delete-no"
             onClick={() => setConfirmDeleteBird(null)}
             title="Cancel"
+            aria-label="Cancel removal"
           >
-            ✕
+            <X size={12} />
           </button>
         </div>
       );
     }
     return (
       <button
-        className="card-delete-btn"
+        type="button"
+        className={`card-delete-btn ${isMedia ? 'on-media' : ''}`}
         onClick={() => setConfirmDeleteBird(birdName)}
         title={`Remove ${birdName} from journal`}
-        aria-label={`Delete ${birdName}`}
+        aria-label={`Remove ${birdName}`}
       >
         <Trash2 size={14} />
       </button>
@@ -1072,27 +1081,32 @@ const Dashboard = ({ fullPage, history = [], onDeleteSpecies, onClearHistory }) 
                     confirmClearAll ? (
                       <div className="journal-confirm-pill">
                         <button
+                          type="button"
                           className="confirm-delete-yes"
                           onClick={() => {
                             onClearHistory();
                             setConfirmClearAll(false);
                           }}
                         >
-                          Confirm Clear
+                          <Check size={12} />
+                          <span>Clear all</span>
                         </button>
                         <button
+                          type="button"
                           className="confirm-delete-no"
                           onClick={() => setConfirmClearAll(false)}
                           title="Cancel"
+                          aria-label="Cancel clear all"
                         >
-                          ✕
+                          <X size={12} />
                         </button>
                       </div>
                     ) : (
                       <button
+                        type="button"
                         className="journal-clear-all-btn"
                         onClick={() => setConfirmClearAll(true)}
-                        title="Delete all detections from journal"
+                        title="Clear all detections from journal"
                       >
                         <Trash2 size={13} />
                         <span>Clear All</span>
@@ -1226,8 +1240,13 @@ const Dashboard = ({ fullPage, history = [], onDeleteSpecies, onClearHistory }) 
                               </div>
                             )}
                             <div className="journal-media-scrim" />
-                            <div className="journal-rank-tag">#{idx + 1} Found</div>
-                            <div className="journal-status-tag">{bird.status}</div>
+                            <div className="journal-top-badges">
+                              <span className="journal-rank-tag">#{idx + 1} Found</span>
+                              <span className="journal-status-tag">{bird.status}</span>
+                            </div>
+                            <div className="journal-media-delete-slot" onClick={(e) => e.stopPropagation()}>
+                              {renderDeleteControls(bird.name, 'media')}
+                            </div>
                             <div className="journal-media-title-overlay">
                               <h3 className="journal-common-name">{bird.name}</h3>
                               <p className="journal-sci-name">{bird.sci_name}</p>
@@ -1249,18 +1268,18 @@ const Dashboard = ({ fullPage, history = [], onDeleteSpecies, onClearHistory }) 
                                 </span>
                               </div>
 
-                              <div className="card-header-controls" onClick={(e) => e.stopPropagation()}>
-                                {renderDeleteControls(bird.name)}
-                                <button
-                                  type="button"
-                                  className="card-expand-chevron"
-                                  onClick={() => toggleBirdCard(bird.name)}
-                                  title={isCardExpanded ? 'Hide details' : 'Show details'}
-                                  aria-expanded={isCardExpanded}
-                                >
-                                  <ChevronDown size={16} />
-                                </button>
-                              </div>
+                              <button
+                                type="button"
+                                className="card-expand-chevron"
+                                onClick={(e) => {
+                                  e.stopPropagation();
+                                  toggleBirdCard(bird.name);
+                                }}
+                                title={isCardExpanded ? 'Hide details' : 'Show details'}
+                                aria-expanded={isCardExpanded}
+                              >
+                                <ChevronDown size={16} />
+                              </button>
                             </div>
 
                             <div className="journal-card-details-wrap">
