@@ -19,7 +19,7 @@
 }
 
 .sidebar.expanded {
-  width: 240px;
+  width: 256px;
 }
 
 .sidebar.collapsed {
@@ -30,19 +30,21 @@
 }
 
 .sidebar-header {
-  height: 64px;
-  min-height: 64px;
-  padding: 0 12px 0 16px;
+  height: 60px;
+  min-height: 60px;
+  padding: 0 12px 0 14px;
   display: flex;
   align-items: center;
   justify-content: space-between;
   position: relative;
-  gap: 8px;
+  gap: 6px;
 }
 
 .brand {
   display: flex;
   align-items: center;
+  flex: 1;
+  min-width: 0;
   gap: 0;
   overflow: hidden;
   white-space: nowrap;
@@ -52,14 +54,15 @@
   display: flex;
   align-items: center;
   justify-content: center;
+  flex-shrink: 0;
   background: transparent;
   cursor: pointer;
   user-select: none;
 }
 
 .brand-logo img {
-  width: 28px;
-  height: 28px;
+  width: 26px;
+  height: 26px;
   object-fit: contain;
   transition: transform 0.2s cubic-bezier(0.34, 1.56, 0.64, 1);
 }
@@ -74,17 +77,17 @@
 
 .brand-text {
   font-family: 'Syne', sans-serif;
-  font-size: 20px;
-  font-weight: 800;
+  font-size: 17.5px;
+  font-weight: 700;
   color: #ffffff !important;
   white-space: nowrap;
-  letter-spacing: -0.5px;
+  letter-spacing: -0.03em;
   line-height: 1;
   transition: opacity 0.25s cubic-bezier(0.4, 0, 0.2, 1), max-width 0.25s cubic-bezier(0.4, 0, 0.2, 1), margin-left 0.25s cubic-bezier(0.4, 0, 0.2, 1);
   opacity: 1;
-  max-width: 160px;
+  max-width: 170px;
   overflow: hidden;
-  margin-left: 10px;
+  margin-left: 8px;
   filter: none;
 }
 
@@ -107,8 +110,10 @@
 }
 
 .toggle-btn {
-  width: 32px;
-  height: 32px;
+  width: 30px;
+  height: 30px;
+  border-radius: 8px;
+  flex-shrink: 0;
   background: transparent;
   color: var(--sidebar-muted);
   display: flex;
@@ -117,6 +122,7 @@
   cursor: pointer;
   transition: var(--transition);
   border: none;
+  outline: none;
 }
 
 .toggle-btn:hover {
