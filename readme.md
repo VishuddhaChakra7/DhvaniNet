@@ -13,14 +13,15 @@ DhvaniNet is a full-stack bird bioacoustics and ornithology web application buil
 - **Embedded Range Map**: Displays the identified species' GBIF distribution range and filtered sightings right below the results.
 
 ### 2. Avian Insights & Birder's Journal (`/dashboard`)
-- **Birder's Journal (Life List)**: Automatically builds a species catalog from your real detections, fetching species-specific Wikipedia photos, scientific binomials, habitats, conservation statuses, and chorus periods (`Dawn Chorus`, `Midday`, `Dusk Activity`, `Night Vocalization`).
+- **Birder's Journal (Life List)**: Builds a personal species catalog from your detections with species-specific Wikipedia photos, scientific binomials, habitats, conservation statuses, and chorus periods (`Dawn Chorus`, `Midday`, `Dusk Activity`, `Night Vocalization`).
+- **Photo-First Cards & Table Toggle**: Compact photo-overlay species cards keep habitat/telemetry details tucked away until clicked, with an instant **Grid / Table** layout switcher and per-species or Clear All removal.
 - **Search, Chorus Filters & Sorting**: Filter by species name, scientific name, habitat, or singing chorus period, and sort by recency, AI confidence, frequency, or alphabetical order.
-- **Avian Field Milestones**: Tracks 12 biodiversity, diurnal chorus, guild (raptors & waterbirds), and AI certainty achievements.
-- **Telemetry & Charts**: Interactive Chart.js visualizations for detection trends, species share breakdown, and time-of-day vocalization activity, plus a collapsible **Hide / Show Stats** header toggle.
+- **Avian Field Milestones & Telemetry**: Tracks 12 ecological achievements, Chart.js detection/species/chorus charts, and a collapsible **Acoustic Overview** accordion bar.
 
 ### 3. Global Avian Map & Hotspots (`/map`)
-- **Interactive WebGL Map**: Powered by `@maptiler/sdk` (`Outdoor V2`) with clustered sightings, eBird/GBIF birding hotspots (`HotspotModal`), and DhvaniNet user audio logs.
-- **GBIF Global Range Heatmaps**: Resolves species strictly within *Aves* (`_resolve_gbif_taxon`), overlays Web-Mercator (`EPSG:3857`) hex-binned GBIF density tiles, and automatically frames the species' global bounding box.
+- **Interactive WebGL Map**: Powered by `@maptiler/sdk` (`Outdoor V2`) with clustered sightings, 8-tier species-richness birding hotspots (`HotspotPopupCard`, `HotspotModal`), and DhvaniNet user audio logs.
+- **Live eBird + GBIF Hotspots**: Uses `EBIRD_API_KEY` when configured and otherwise queries the live **eBird Observation Dataset** on GBIF (`datasetKey=4fa7b334-ce0d-4e88-aaae-2e0c138d049e`) with Photon/OSM place resolution—no hardcoded hotspot lists.
+- **GBIF Global Range Heatmaps**: Resolves species strictly within *Aves* (`_resolve_gbif_taxon`), overlays Web-Mercator (`EPSG:3857`) density tiles, and automatically frames the species' global bounding box.
 - **Fuzzy Species Search**: Autocomplete and typo-tolerant matching across 350+ species with one-click range overlays.
 
 ### 4. AvianAI Ornithology Explorer (`/explorer`)
@@ -72,13 +73,13 @@ Flask REST API (backend/app.py)
 
 ```text
 DhvaniNet/
-├── backend/
+├── backend/                       # Flask API & ML inference ([backend/README.md](./backend/README.md))
 │   ├── app.py                     # Main Flask API server (ML inference, maps, species & AI routes)
 │   ├── requirements.txt           # Python dependencies
 │   ├── .env.example               # Backend environment variable template
 │   ├── data/
 │   │   └── bird_common_names.json # Binomial-to-common-name avian registry (350+ species)
-│   ├── model/                     # Trained checkpoints, prototypes, label maps, metadata & encyclopedia
+│   ├── model/                     # Checkpoints, prototypes, metadata & notebooks ([backend/model/README.md](./backend/model/README.md))
 │   └── utils/
 │       ├── audio.py               # Audio loading & log-mel spectrogram preprocessing
 │       ├── cnn_predict.py         # ConvNeXt model loader & forward inference
@@ -87,7 +88,7 @@ DhvaniNet/
 │       ├── localization.py        # Temporal prototype highlight localization
 │       └── visualization.py       # Base64 spectrogram image rendering
 ├── frontend/
-│   └── Dhvaninet/
+│   └── Dhvaninet/                 # React 19 + Vite UI ([frontend/Dhvaninet/README.md](./frontend/Dhvaninet/README.md))
 │       ├── package.json           # Frontend dependencies & Vite scripts
 │       ├── .env.example           # Frontend environment variable template
 │       └── src/
@@ -95,8 +96,8 @@ DhvaniNet/
 │           ├── context/           # AuthContext (Supabase session + Axios JWT interceptor)
 │           ├── services/          # api.js, supabaseClient.js, mockData.js
 │           └── components/        # IdentificationView, Dashboard, MapView, Explorer, History, Sidebar, Modals
-├── dataset/                       # Bird audio & mel-spectrogram datasets
-├── notebooks/                     # Model training & experimentation notebooks
+├── dataset/                       # 50-species audio & mel-spectrogram dataset ([dataset/readme.md](./dataset/readme.md))
+├── notebooks/                     # Experimental ResNet baseline notebook ([notebooks/README.md](./notebooks/README.md))
 ├── supabase_schema.sql            # PostgreSQL schema & RLS policies for analyses and predictions
 └── readme.md
 ```
@@ -111,7 +112,7 @@ DhvaniNet/
 - Optional API keys for full features:
   - **Supabase** project URL & keys (for authentication and persistent cloud history)
   - **Google Gemini API key** (for AvianAI chat & image identification in Explorer)
-  - **eBird API key** (for live regional eBird sightings & hotspots; falls back to GBIF & curated hotspots if omitted)
+  - **eBird API key** (for live regional eBird sightings & hotspots; falls back automatically to the live eBird Observation Dataset via GBIF if omitted)
   - **MapTiler key** (optional `VITE_MAPTILER_KEY` for map tiles)
 
 ### 2. Backend Setup (`http://localhost:8000`)
@@ -176,7 +177,7 @@ To store detection logs in Supabase instead of browser `localStorage` alone, run
 | `GET` | `/api/species/image` | Public | Resolves cached Wikipedia thumbnail, scientific name & summary |
 | `GET` | `/api/species/range-info` | Public | Resolves GBIF `taxonKey`, Web-Mercator range tile URL, global bounds & bio |
 | `GET` | `/api/map/sightings` | Public | Fetches eBird / GBIF / user detections (supports species filtering) |
-| `GET` | `/api/map/hotspots` | Public | Fetches nearby birding hotspots (eBird or curated fallback) |
+| `GET` | `/api/map/hotspots` | Public | Fetches nearby birding hotspots (live eBird API v2 or GBIF EOD + OSM) |
 | `GET` | `/api/hotspot/<loc_id>/sightings` | Public | Lists species recently observed at a hotspot |
 | `POST` | `/api/explore/search` | Public | Natural-language species lookup backed by Gemini & local encyclopedia |
 | `POST` | `/api/explore/chat` | Public | Multimodal AvianAI conversation supporting text & base64 bird images |
